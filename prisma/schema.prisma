@@ -1,6 +1,3 @@
-// المرحلة 0: إعداد الاتصال فقط.
-// الجداول والـ Enums تُكتب في المرحلة 1.
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,4 +5,188 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum CurrencyCode {
+  EGP
+}
+
+enum OrderStatus {
+  DRAFT
+  OPEN
+  IN_PRODUCTION
+  QUALITY_CHECK
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum StageStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+}
+
+enum ParticipationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ATTENDED
+  CANCELLED
+}
+
+model User {
+  id                 String               @id @default(cuid())
+  name               String
+  username           String?              @unique
+  email              String               @unique
+  phone              String?
+  passwordHash       String
+  role               Role                 @default(USER)
+  isActive           Boolean              @default(true)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  sessions           Session[]
+  participations     OrderParticipation[]
+  attendanceRequests AttendanceRequest[]  @relation("AttendanceRequester")
+  reviewedAttendance AttendanceRequest[]  @relation("AttendanceReviewer")
+  createdOrders      Order[]              @relation("OrderCreator")
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Order {
+  id                 String               @id @default(cuid())
+  code               String               @unique
+  titleAr            String
+  titleEn            String
+  descriptionAr      String
+  descriptionEn      String
+  factoryName        String
+  city               String
+  status             OrderStatus          @default(OPEN)
+  targetQuantity     Int
+  unitPrice          Decimal              @db.Decimal(18, 2)
+  totalBudget        Decimal              @db.Decimal(18, 2)
+  fundedAmount       Decimal              @default(0.00) @db.Decimal(18, 2)
+  currency           CurrencyCode         @default(EGP)
+  imageData          Bytes?
+  imageMime          String?
+  startDate          DateTime?
+  expectedEndDate    DateTime?
+  createdById        String?
+  createdBy          User?                @relation("OrderCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  stages             OrderStage[]
+  participations     OrderParticipation[]
+  attendanceRequests AttendanceRequest[]
+
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderStage {
+  id            String      @id @default(cuid())
+  orderId       String
+  order         Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sortOrder     Int
+  titleAr       String
+  titleEn       String
+  descriptionAr String
+  descriptionEn String
+  status        StageStatus @default(PENDING)
+  plannedDate   DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([orderId, sortOrder])
+  @@index([orderId, status])
+  @@map("order_stages")
+}
+
+model OrderParticipation {
+  id        String              @id @default(cuid())
+  orderId   String
+  order     Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quantity  Int
+  amount    Decimal             @db.Decimal(18, 2)
+  currency  CurrencyCode        @default(EGP)
+  status    ParticipationStatus @default(PENDING)
+  notes     String?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@index([orderId, status])
+  @@index([userId, status])
+  @@map("order_participations")
+}
+
+model AttendanceRequest {
+  id             String           @id @default(cuid())
+  orderId        String
+  order          Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User             @relation("AttendanceRequester", fields: [userId], references: [id], onDelete: Cascade)
+  requestedDate  DateTime
+  attendeesCount Int              @default(1)
+  purpose        String
+  status         AttendanceStatus @default(PENDING)
+  adminNote      String?
+  reviewedById   String?
+  reviewedBy     User?            @relation("AttendanceReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt     DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([orderId, status])
+  @@index([userId, status])
+  @@map("attendance_requests")
+}
+
+model FaqItem {
+  id          String   @id @default(cuid())
+  sortOrder   Int
+  category    String
+  questionAr  String
+  questionEn  String
+  answerAr    String
+  answerEn    String
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, sortOrder])
+  @@map("faq_items")
 }
