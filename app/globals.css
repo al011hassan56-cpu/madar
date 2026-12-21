@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 220 45% 15%;
+    --muted: 40 20% 96%;
+    --muted-foreground: 220 15% 40%;
+    --border: 220 30% 90%;
+    --ring: 75 80% 65%;
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    --background: 220 45% 15%;
+    --foreground: 40 20% 96%;
+    --muted: 220 35% 20%;
+    --muted-foreground: 220 15% 70%;
+    --border: 220 35% 25%;
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-height: 100dvh;
+  }
+}

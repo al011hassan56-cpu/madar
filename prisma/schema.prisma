@@ -1,0 +1,11 @@
+// المرحلة 0: إعداد الاتصال فقط.
+// الجداول والـ Enums تُكتب في المرحلة 1.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
