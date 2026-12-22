@@ -227,12 +227,39 @@ const ORDER_SUMMARY_SELECT = {
   stages: { select: { status: true } },
 } as const;
 
+export const INACTIVE_ORDER_STATUSES: readonly OrderStatus[] = [
+  OrderStatus.COMPLETED,
+  OrderStatus.CANCELLED,
+] as const;
+
 export async function listOrders(
   statusFilter?: OrderStatus,
 ): Promise<DbResult<OrderSummaryDTO[]>> {
   try {
     const orders = await prisma.order.findMany({
-      where: statusFilter ? { status: statusFilter } : undefined,
+      where: {
+        isArchived: false,
+        ...(statusFilter ? { status: statusFilter } : {}),
+      },
+      select: ORDER_SUMMARY_SELECT,
+      orderBy: { createdAt: "desc" },
+    });
+
+    return { ok: true, data: orders.map(toOrderSummary) };
+  } catch {
+    return { ok: false, error: "DB_UNAVAILABLE" };
+  }
+}
+
+export async function listActiveOrders(): Promise<DbResult<OrderSummaryDTO[]>> {
+  try {
+    const orders = await prisma.order.findMany({
+      where: {
+        isArchived: false,
+        status: {
+          notIn: [...INACTIVE_ORDER_STATUSES],
+        },
+      },
       select: ORDER_SUMMARY_SELECT,
       orderBy: { createdAt: "desc" },
     });

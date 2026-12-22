@@ -1,12 +1,21 @@
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Logo } from "@/components/brand/logo";
+import { OrderCard } from "@/components/orders/order-card";
 import { Button } from "@/components/ui/button";
 import { getDictionary } from "@/lib/i18n/server";
+import { listActiveOrders } from "@/server/services/order.service";
 import Link from "next/link";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
-  const { locale, t } = await getDictionary();
+  const [{ locale, t }, activeOrdersResult] = await Promise.all([
+    getDictionary(),
+    listActiveOrders(),
+  ]);
+
+  const activeOrders = activeOrdersResult.ok ? activeOrdersResult.data : [];
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -38,9 +47,17 @@ export default async function HomePage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <div className="rounded-xl border border-dashed border-navy/20 p-10 text-center text-sm text-muted-foreground">
-            {t.home.empty}
-          </div>
+          {activeOrders.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-navy/20 p-10 text-center text-sm text-muted-foreground">
+              {t.home.empty}
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {activeOrders.map((order) => (
+                <OrderCard key={order.id} order={order} locale={locale} t={t} />
+              ))}
+            </div>
+          )}
         </section>
       </main>
 

@@ -276,6 +276,7 @@ export async function createParticipationAction(
       orderId: created.order.id,
     });
 
+    revalidatePath("/");
     revalidatePath(`/orders/${orderId}`);
     revalidatePath("/orders");
     revalidatePath("/dashboard");

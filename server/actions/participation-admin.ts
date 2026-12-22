@@ -94,6 +94,7 @@ export async function adminReviewParticipationAction(
     orderId: existing.orderId,
   });
 
+  revalidatePath("/");
   revalidatePath("/admin/participations");
   revalidatePath(`/admin/orders/${existing.orderId}`);
   revalidatePath(`/orders/${existing.orderId}`);

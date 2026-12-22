@@ -67,6 +67,7 @@ const DEFAULT_ROADMAP_STAGES = [
 ] as const;
 
 function revalidateAdminPaths(orderId?: string) {
+  revalidatePath("/");
   revalidatePath("/orders");
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
