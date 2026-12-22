@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  Sparkles,
   UserCircle2,
   X,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import { logoutAction } from "@/server/actions/auth";
 export type MobileNavLabels = {
   home: string;
   orders: string;
+  brandBuilding: string;
   faq: string;
   dashboard: string;
   attendance: string;
@@ -69,6 +71,7 @@ export function MobileMenuDrawer({ locale, labels, user, showAdmin }: Props) {
   const links = [
     { href: "/", label: labels.home, icon: Home, show: true },
     { href: "/orders", label: labels.orders, icon: ClipboardList, show: true },
+    { href: "/brand-building", label: labels.brandBuilding, icon: Sparkles, show: true },
     { href: "/faq", label: labels.faq, icon: HelpCircle, show: true },
     { href: "/dashboard", label: labels.dashboard, icon: LayoutDashboard, show: Boolean(user) },
     { href: "/dashboard/attendance", label: labels.attendance, icon: ClipboardList, show: Boolean(user) },

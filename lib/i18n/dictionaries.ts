@@ -7,6 +7,7 @@ export const dictionaries = {
     nav: {
       home: "الرئيسية",
       orders: "الأوردرات",
+      brandBuilding: "تأسيس البراندات",
       faq: "الأسئلة الشائعة",
       dashboard: "لوحة التحكم",
       attendance: "طلبات الحضور",
@@ -213,6 +214,7 @@ export const dictionaries = {
     nav: {
       home: "Home",
       orders: "Orders",
+      brandBuilding: "Brand Establishment",
       faq: "FAQ",
       dashboard: "Dashboard",
       attendance: "Attendance",

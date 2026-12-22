@@ -32,3 +32,13 @@ export function buildParticipationWhatsAppUrl(
   const message = buildParticipationWhatsAppMessage(payload);
   return `https://wa.me/${MADAR_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
+
+export const BRAND_BUILDING_START_MESSAGE =
+  "مرحباً MADAR، أنا مهتم بخدمة تأسيس البراندات بباقة 5,000 جنيه، وعايز أعرف تفاصيل البدء.";
+
+export const BRAND_BUILDING_CONSULT_MESSAGE =
+  "مرحباً MADAR، أرغب في حجز استشارة بخصوص تأسيس براند ملابس جديد.";
+
+export function buildWhatsAppUrl(message: string): string {
+  return `https://wa.me/${MADAR_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}

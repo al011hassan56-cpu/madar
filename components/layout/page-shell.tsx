@@ -18,6 +18,7 @@ export async function PageShell({ locale, t, children }: PageShellProps) {
   const mobileLabels = {
     home: t.nav.home,
     orders: t.nav.orders,
+    brandBuilding: t.nav.brandBuilding,
     faq: t.nav.faq,
     dashboard: t.nav.dashboard,
     attendance: t.nav.attendance,

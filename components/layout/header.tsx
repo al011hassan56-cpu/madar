@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { DesktopNav, type DesktopNavItem } from "@/components/layout/desktop-nav";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { MobileMenuDrawer } from "@/components/layout/mobile-nav";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ export async function Header({ t, locale }: HeaderProps) {
   const mobileLabels = {
     home: t.nav.home,
     orders: t.nav.orders,
+    brandBuilding: t.nav.brandBuilding,
     faq: t.nav.faq,
     dashboard: t.nav.dashboard,
     attendance: t.nav.attendance,
@@ -34,6 +36,15 @@ export async function Header({ t, locale }: HeaderProps) {
     close: locale === "ar" ? "إغلاق القائمة" : "Close menu",
   };
 
+  const desktopItems: DesktopNavItem[] = [
+    { href: "/", label: t.nav.home },
+    { href: "/orders", label: t.nav.orders },
+    { href: "/brand-building", label: t.nav.brandBuilding },
+    { href: "/faq", label: t.nav.faq },
+    ...(user ? [{ href: "/dashboard", label: t.nav.dashboard }] : []),
+    ...(showAdmin ? [{ href: "/admin", label: t.nav.admin, emphasis: true }] : []),
+  ];
+
   return (
     <header className="sticky top-0 z-40 border-b border-navy/10 bg-white/95 pt-safe backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -41,45 +52,7 @@ export async function Header({ t, locale }: HeaderProps) {
           <Logo surface="light" className="max-h-9" priority />
         </Link>
 
-        <nav
-          className="hidden items-center gap-1 md:flex"
-          aria-label="Main navigation"
-        >
-          <Link
-            href="/"
-            className="rounded-lg px-3 py-2 text-sm text-navy transition-colors hover:bg-navy/5"
-          >
-            {t.nav.home}
-          </Link>
-          <Link
-            href="/orders"
-            className="rounded-lg px-3 py-2 text-sm text-navy transition-colors hover:bg-navy/5"
-          >
-            {t.nav.orders}
-          </Link>
-          <Link
-            href="/faq"
-            className="rounded-lg px-3 py-2 text-sm text-navy transition-colors hover:bg-navy/5"
-          >
-            {t.nav.faq}
-          </Link>
-          {user ? (
-            <Link
-              href="/dashboard"
-              className="rounded-lg px-3 py-2 text-sm text-navy transition-colors hover:bg-navy/5"
-            >
-              {t.nav.dashboard}
-            </Link>
-          ) : null}
-          {showAdmin ? (
-            <Link
-              href="/admin"
-              className="rounded-lg px-3 py-2 text-sm font-medium text-navy transition-colors hover:bg-navy/5"
-            >
-              {t.nav.admin}
-            </Link>
-          ) : null}
-        </nav>
+        <DesktopNav items={desktopItems} />
 
         <div className="flex items-center gap-2">
           <div className="hidden md:flex md:items-center md:gap-2">
