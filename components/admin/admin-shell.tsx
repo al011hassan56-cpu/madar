@@ -49,6 +49,7 @@ export function AdminShell({
   const items: NavItem[] = [
     { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, visible: permissions.canView },
     { href: "/admin/orders", label: isAr ? "إدارة الأوردرات" : "Orders", icon: ClipboardList, visible: permissions.canView },
+    { href: "/admin/participations", label: isAr ? "طلبات المشاركة" : "Participations", icon: Users, visible: permissions.canView },
     { href: "/admin/orders/new", label: isAr ? "إنشاء أوردر" : "New Order", icon: PlusCircle, visible: permissions.canCreate },
     { href: "/admin/production", label: isAr ? "متابعة الإنتاج" : "Production", icon: Factory, visible: permissions.canView },
     { href: "/admin/quality", label: isAr ? "الجودة والتسليم" : "QC & Delivery", icon: ShieldCheck, visible: permissions.canView },

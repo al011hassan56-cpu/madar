@@ -72,6 +72,24 @@ enum AttendanceStatus {
   CANCELLED
 }
 
+enum WhatsAppContactStatus {
+  PENDING_CONTACT
+  REDIRECTED
+  CONTACTED
+  FOLLOW_UP
+  CLOSED
+}
+
+enum PaymentStatus {
+  NOT_INITIATED
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
 enum QualityStatus {
   PENDING
   PASSED
@@ -131,6 +149,7 @@ model User {
   participations      OrderParticipation[]
   attendanceRequests  AttendanceRequest[]  @relation("AttendanceRequester")
   reviewedAttendance  AttendanceRequest[]  @relation("AttendanceReviewer")
+  reviewedParticipations OrderParticipation[] @relation("ParticipationReviewer")
   createdOrders       Order[]              @relation("OrderCreator")
   managedOrders       Order[]              @relation("OrderProductionManager")
   statusChanges       OrderStatusHistory[]
@@ -401,22 +420,71 @@ model OrderDocument {
 }
 
 model OrderParticipation {
-  id        String              @id @default(cuid())
-  orderId   String
-  order     Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  quantity  Int
-  amount    Decimal             @db.Decimal(18, 2)
-  currency  CurrencyCode        @default(EGP)
-  status    ParticipationStatus @default(PENDING)
-  notes     String?
-  createdAt DateTime            @default(now())
-  updatedAt DateTime            @updatedAt
+  id                   String                @id @default(cuid())
+  requestCode          String?               @unique
+  idempotencyKey       String?               @unique
+  orderId              String
+  order                Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId               String
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quantity             Int
+  unitPrice            Decimal               @default(0.00) @db.Decimal(18, 2)
+  amount               Decimal               @db.Decimal(18, 2)
+  currency             CurrencyCode          @default(EGP)
+  status               ParticipationStatus   @default(PENDING)
+  notes                String?
+  decisionReason       String?
+  reviewedById         String?
+  reviewedBy           User?                 @relation("ParticipationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt           DateTime?
+  whatsappStatus       WhatsAppContactStatus @default(PENDING_CONTACT)
+  whatsappRedirectedAt DateTime?
+  contactNotes         String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  paymentTransactions  PaymentTransaction[]
 
   @@index([orderId, status])
   @@index([userId, status])
+  @@index([whatsappStatus])
   @@map("order_participations")
+}
+
+model PaymentTransaction {
+  id              String               @id @default(cuid())
+  reference       String               @unique
+  participationId String?
+  participation   OrderParticipation?  @relation(fields: [participationId], references: [id], onDelete: SetNull)
+  orderId         String?
+  provider        String
+  amount          Decimal              @db.Decimal(18, 2)
+  currency        CurrencyCode         @default(EGP)
+  status          PaymentStatus        @default(NOT_INITIATED)
+  externalRef     String?              @unique
+  webhookPayload  String?
+  verifiedAt      DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  auditLogs       PaymentAuditLog[]
+
+  @@index([status, createdAt])
+  @@index([participationId])
+  @@map("payment_transactions")
+}
+
+model PaymentAuditLog {
+  id             String             @id @default(cuid())
+  transactionId  String
+  transaction    PaymentTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  event          String
+  previousStatus PaymentStatus?
+  newStatus      PaymentStatus?
+  actorId        String?
+  metadata       String?
+  createdAt      DateTime           @default(now())
+
+  @@index([transactionId, createdAt])
+  @@map("payment_audit_logs")
 }
 
 model AttendanceRequest {

@@ -63,6 +63,7 @@ export function AdminMobileNav({
   const drawerItems = [
     { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, show: permissions.canView },
     { href: "/admin/orders", label: isAr ? "إدارة الأوردرات" : "Orders", icon: ClipboardList, show: permissions.canView },
+    { href: "/admin/participations", label: isAr ? "طلبات المشاركة" : "Participations", icon: Users, show: permissions.canView },
     { href: "/admin/orders/new", label: isAr ? "إنشاء أوردر جديد" : "New Order", icon: PlusCircle, show: permissions.canCreate },
     { href: "/admin/production", label: isAr ? "متابعة الإنتاج" : "Production", icon: Factory, show: permissions.canView },
     { href: "/admin/quality", label: isAr ? "الجودة والتسليم" : "QC & Delivery", icon: ShieldCheck, show: permissions.canView },

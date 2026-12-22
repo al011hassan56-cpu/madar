@@ -3,8 +3,8 @@ import { ArrowLeft, ArrowRight, Building2, Calendar, MapPin } from "lucide-react
 import { PageShell } from "@/components/layout/page-shell";
 import {
   AttendanceRequestForm,
-  ParticipationForm,
 } from "@/components/orders/order-forms";
+import { ParticipationModal } from "@/components/orders/participation-modal";
 import { OrderRoadmap } from "@/components/orders/order-roadmap";
 import {
   StatusBadge,
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
 import { getDictionary } from "@/lib/i18n/server";
 import { formatMoneyEgp } from "@/lib/money";
+import { prisma } from "@/lib/prisma";
 import { getOrderDetail } from "@/server/services/order.service";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +65,35 @@ export default async function OrderDetailPage({
   const order = result.data;
   const title = locale === "ar" ? order.titleAr : order.titleEn;
   const description = locale === "ar" ? order.descriptionAr : order.descriptionEn;
-  const canParticipate = order.status === "OPEN";
+  const CLOSED_STATUSES = new Set(["CANCELLED", "COMPLETED", "DELIVERED", "ON_HOLD"]);
+  const isClosed = CLOSED_STATUSES.has(order.status);
+
+  const [extraOrder, reservedAgg] = await Promise.all([
+    prisma.order
+      .findUnique({
+        where: { id: order.id },
+        select: { minimumQuantity: true },
+      })
+      .catch(() => null),
+    prisma.orderParticipation
+      .aggregate({
+        where: {
+          orderId: order.id,
+          status: { in: ["PENDING", "APPROVED"] },
+        },
+        _sum: { quantity: true },
+      })
+      .catch(() => ({ _sum: { quantity: 0 } })),
+  ]);
+
+  const reservedQty = reservedAgg._sum.quantity ?? 0;
+  const availableQuantity = Math.max(0, order.targetQuantity - reservedQty);
+  const minimumQuantity = extraOrder?.minimumQuantity ?? null;
+  const closedReason = isClosed
+    ? locale === "ar"
+      ? `حالة الأوردر الحالية: ${t.statuses.order[order.status]}`
+      : `Current order status: ${t.statuses.order[order.status]}`
+    : undefined;
 
   return (
     <PageShell locale={locale} t={t}>
@@ -209,22 +238,22 @@ export default async function OrderDetailPage({
             <p className="mt-1 mb-4 text-xs leading-relaxed text-muted-foreground">
               {t.orders.participateSubtitle}
             </p>
-            {user ? (
-              <ParticipationForm
-                orderId={order.id}
-                t={t}
-                disabled={!canParticipate}
-              />
-            ) : (
-              <div className="space-y-3 rounded-lg bg-mist p-4 text-xs text-navy/80">
-                <p>{t.orders.loginToInteract}</p>
-                <Link href="/auth/login" className="block">
-                  <Button variant="primary" size="sm" className="w-full">
-                    {t.nav.login}
-                  </Button>
-                </Link>
-              </div>
-            )}
+            <ParticipationModal
+              order={{
+                id: order.id,
+                code: order.code,
+                productName: title,
+                imageUrl: order.imageUrl,
+                unitPrice: order.unitPrice,
+                targetQuantity: order.targetQuantity,
+                availableQuantity,
+                minimumQuantity,
+                isClosed,
+                closedReason,
+              }}
+              locale={locale}
+              isLoggedIn={Boolean(user)}
+            />
           </div>
         </aside>
       </section>
