@@ -3,6 +3,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { env } from "@/lib/env";
+import {
+  isStaffRole,
+  roleHasPermission,
+  type PermissionKey,
+} from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 export const SESSION_COOKIE_NAME = "madar_session";
@@ -130,7 +135,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 }
 
 export function isAdminRole(role: Role): boolean {
-  return role === "ADMIN" || role === "SUPER_ADMIN";
+  return isStaffRole(role);
 }
 
 export async function requireUser(): Promise<SessionUser> {
@@ -139,4 +144,26 @@ export async function requireUser(): Promise<SessionUser> {
     redirect("/auth/login");
   }
   return user;
+}
+
+export async function requireStaffWithPermission(
+  permission: PermissionKey,
+): Promise<{ user: SessionUser; allowed: boolean }> {
+  const user = await requireUser();
+  if (!isStaffRole(user.role)) {
+    return { user, allowed: false };
+  }
+  const allowed = await roleHasPermission(user.role, permission);
+  return { user, allowed };
+}
+
+export async function authorizeAction(
+  permission: PermissionKey,
+): Promise<SessionUser | null> {
+  const user = await getCurrentUser();
+  if (!user || !isStaffRole(user.role)) {
+    return null;
+  }
+  const allowed = await roleHasPermission(user.role, permission);
+  return allowed ? user : null;
 }

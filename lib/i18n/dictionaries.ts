@@ -45,11 +45,19 @@ export const dictionaries = {
     statuses: {
       order: {
         DRAFT: "مسودة",
+        PENDING_REVIEW: "بانتظار المراجعة",
+        APPROVED: "معتمد",
+        PRODUCTION_PLANNING: "تخطيط الإنتاج",
+        RAW_MATERIALS_PREPARATION: "تجهيز الخامات",
         OPEN: "مفتوح للمشاركة",
         IN_PRODUCTION: "قيد الإنتاج",
         QUALITY_CHECK: "فحص الجودة",
+        QUALITY_CONTROL: "مراقبة الجودة",
         READY: "جاهز للتسليم",
+        READY_FOR_DELIVERY: "جاهز للتسليم",
+        DELIVERED: "تم التسليم",
         COMPLETED: "مكتمل",
+        ON_HOLD: "معلّق مؤقتاً",
         CANCELLED: "ملغى",
       },
       stage: {
@@ -243,11 +251,19 @@ export const dictionaries = {
     statuses: {
       order: {
         DRAFT: "Draft",
+        PENDING_REVIEW: "Pending Review",
+        APPROVED: "Approved",
+        PRODUCTION_PLANNING: "Production Planning",
+        RAW_MATERIALS_PREPARATION: "Raw Materials Preparation",
         OPEN: "Open",
         IN_PRODUCTION: "In production",
         QUALITY_CHECK: "Quality check",
+        QUALITY_CONTROL: "Quality Control",
         READY: "Ready",
+        READY_FOR_DELIVERY: "Ready for Delivery",
+        DELIVERED: "Delivered",
         COMPLETED: "Completed",
+        ON_HOLD: "On Hold",
         CANCELLED: "Cancelled",
       },
       stage: {

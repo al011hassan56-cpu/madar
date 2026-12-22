@@ -11,19 +11,42 @@ enum Role {
   USER
   ADMIN
   SUPER_ADMIN
+  OPERATIONS_MANAGER
+  ORDER_MANAGER
+  FACTORY_MANAGER
+  QUALITY_CONTROL
+  ACCOUNTANT
+  VIEWER
 }
 
 enum CurrencyCode {
   EGP
 }
 
+enum CustomerType {
+  ECOMMERCE
+  LOCAL_BRAND
+  MANUFACTURER
+  WHOLESALER
+  RETAILER
+  OTHER
+}
+
 enum OrderStatus {
   DRAFT
+  PENDING_REVIEW
+  APPROVED
+  PRODUCTION_PLANNING
+  RAW_MATERIALS_PREPARATION
   OPEN
   IN_PRODUCTION
   QUALITY_CHECK
+  QUALITY_CONTROL
   READY
+  READY_FOR_DELIVERY
+  DELIVERED
   COMPLETED
+  ON_HOLD
   CANCELLED
 }
 
@@ -49,22 +72,75 @@ enum AttendanceStatus {
   CANCELLED
 }
 
+enum QualityStatus {
+  PENDING
+  PASSED
+  FAILED
+  CONDITIONAL
+}
+
+enum DeliveryStatus {
+  SCHEDULED
+  PARTIAL
+  DELIVERED
+  DELAYED
+  CANCELLED
+}
+
+enum ExpenseCategory {
+  RAW_MATERIALS
+  MANUFACTURING
+  TRANSPORTATION
+  OTHER
+}
+
+enum DocumentCategory {
+  PRODUCT_IMAGE
+  DESIGN_FILE
+  TECH_PACK
+  PRODUCTION_PHOTO
+  QC_ATTACHMENT
+  DELIVERY_DOCUMENT
+  PROOF_OF_DELIVERY
+  FINANCIAL_DOCUMENT
+  OTHER
+}
+
+enum NotificationType {
+  NEW_ORDER
+  ORDER_APPROVED
+  STATUS_CHANGED
+  PRODUCTION_DELAYED
+  QUALITY_ISSUE
+  DELIVERY_COMPLETED
+  DEADLINE_APPROACHING
+}
+
 model User {
-  id                 String               @id @default(cuid())
-  name               String
-  username           String?              @unique
-  email              String               @unique
-  phone              String?
-  passwordHash       String
-  role               Role                 @default(USER)
-  isActive           Boolean              @default(true)
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
-  sessions           Session[]
-  participations     OrderParticipation[]
-  attendanceRequests AttendanceRequest[]  @relation("AttendanceRequester")
-  reviewedAttendance AttendanceRequest[]  @relation("AttendanceReviewer")
-  createdOrders      Order[]              @relation("OrderCreator")
+  id                  String               @id @default(cuid())
+  name                String
+  username            String?              @unique
+  email               String               @unique
+  phone               String?
+  passwordHash        String
+  role                Role                 @default(USER)
+  isActive            Boolean              @default(true)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  sessions            Session[]
+  participations      OrderParticipation[]
+  attendanceRequests  AttendanceRequest[]  @relation("AttendanceRequester")
+  reviewedAttendance  AttendanceRequest[]  @relation("AttendanceReviewer")
+  createdOrders       Order[]              @relation("OrderCreator")
+  managedOrders       Order[]              @relation("OrderProductionManager")
+  statusChanges       OrderStatusHistory[]
+  productionUpdates   ProductionUpdate[]
+  qualityInspections  QualityInspection[]
+  recordedDeliveries  Delivery[]
+  recordedExpenses    OrderExpense[]
+  uploadedDocuments   OrderDocument[]
+  notifications       Notification[]
+  activityLogs        ActivityLog[]
 
   @@index([role, isActive])
   @@map("users")
@@ -83,34 +159,111 @@ model Session {
   @@map("sessions")
 }
 
-model Order {
-  id                 String               @id @default(cuid())
-  code               String               @unique
-  titleAr            String
-  titleEn            String
-  descriptionAr      String
-  descriptionEn      String
-  factoryName        String
-  city               String
-  status             OrderStatus          @default(OPEN)
-  targetQuantity     Int
-  unitPrice          Decimal              @db.Decimal(18, 2)
-  totalBudget        Decimal              @db.Decimal(18, 2)
-  fundedAmount       Decimal              @default(0.00) @db.Decimal(18, 2)
-  currency           CurrencyCode         @default(EGP)
-  imageData          Bytes?
-  imageMime          String?
-  startDate          DateTime?
-  expectedEndDate    DateTime?
-  createdById        String?
-  createdBy          User?                @relation("OrderCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
-  stages             OrderStage[]
-  participations     OrderParticipation[]
-  attendanceRequests AttendanceRequest[]
+model Customer {
+  id           String       @id @default(cuid())
+  name         String
+  type         CustomerType @default(OTHER)
+  contactName  String?
+  contactPhone String?
+  contactEmail String?
+  city         String?
+  notes        String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  orders       Order[]
 
-  @@index([status, createdAt])
+  @@index([name])
+  @@index([type])
+  @@map("customers")
+}
+
+model Factory {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  city         String
+  contactName  String?
+  contactPhone String?
+  contactEmail String?
+  address      String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+
+  @@index([city])
+  @@map("factories")
+}
+
+model Order {
+  id                    String               @id @default(cuid())
+  code                  String               @unique
+  titleAr               String
+  titleEn               String
+  descriptionAr         String
+  descriptionEn         String
+  customerId            String?
+  customer              Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  factoryId             String?
+  factory               Factory?             @relation(fields: [factoryId], references: [id], onDelete: SetNull)
+  factoryName           String
+  city                  String
+  status                OrderStatus          @default(DRAFT)
+  productCategory       String?
+  productType           String?
+  fabricType            String?
+  fabricComposition     String?
+  fabricWeightGsm       Int?
+  fabricColor           String?
+  productColors         String?
+  availableSizes        String?
+  sizeDistribution      String?
+  manufacturingSpecs    String?
+  requiredAccessories   String?
+  additionalNotes       String?
+  targetQuantity        Int
+  minimumQuantity       Int?
+  producedQuantity      Int                  @default(0)
+  deliveredQuantity     Int                  @default(0)
+  unitPrice             Decimal              @db.Decimal(18, 2)
+  unitManufacturingCost Decimal              @default(0.00) @db.Decimal(18, 2)
+  totalBudget           Decimal              @db.Decimal(18, 2)
+  totalEstimatedCost    Decimal              @default(0.00) @db.Decimal(18, 2)
+  estimatedExpenses     Decimal              @default(0.00) @db.Decimal(18, 2)
+  estimatedGrossMargin  Decimal              @default(0.00) @db.Decimal(18, 2)
+  fundedAmount          Decimal              @default(0.00) @db.Decimal(18, 2)
+  currency              CurrencyCode         @default(EGP)
+  imageData             Bytes?
+  imageMime             String?
+  startDate             DateTime?
+  expectedEndDate       DateTime?
+  finalDeliveryDate     DateTime?
+  actualCompletionDate  DateTime?
+  lastProgressAt        DateTime?
+  productionManagerId   String?
+  productionManager     User?                @relation("OrderProductionManager", fields: [productionManagerId], references: [id], onDelete: SetNull)
+  productionNotes       String?
+  delayReason           String?
+  isArchived            Boolean              @default(false)
+  archivedAt            DateTime?
+  createdById           String?
+  createdBy             User?                @relation("OrderCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  stages                OrderStage[]
+  participations        OrderParticipation[]
+  attendanceRequests    AttendanceRequest[]
+  statusHistory         OrderStatusHistory[]
+  productionUpdates     ProductionUpdate[]
+  qualityInspections    QualityInspection[]
+  deliveries            Delivery[]
+  expenses              OrderExpense[]
+  documents             OrderDocument[]
+
+  @@index([status, isArchived, createdAt])
+  @@index([city])
+  @@index([productCategory])
+  @@index([customerId])
+  @@index([factoryId])
   @@map("orders")
 }
 
@@ -132,6 +285,119 @@ model OrderStage {
   @@unique([orderId, sortOrder])
   @@index([orderId, status])
   @@map("order_stages")
+}
+
+model OrderStatusHistory {
+  id          String       @id @default(cuid())
+  orderId     String
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  changedById String?
+  changedBy   User?        @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  note        String?
+  createdAt   DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+model ProductionUpdate {
+  id               String   @id @default(cuid())
+  orderId          String
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  producedQuantity Int
+  deltaQuantity    Int
+  progressPercent  Int
+  notes            String?
+  delayReason      String?
+  recordedById     String?
+  recordedBy       User?    @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  recordedAt       DateTime @default(now())
+
+  @@index([orderId, recordedAt])
+  @@map("production_updates")
+}
+
+model QualityInspection {
+  id                String        @id @default(cuid())
+  orderId           String
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  inspectionDate    DateTime
+  inspectedQuantity Int
+  acceptedQuantity  Int
+  rejectedQuantity  Int
+  status            QualityStatus @default(PENDING)
+  defectNotes       String?
+  inspectorName     String
+  inspectorId       String?
+  inspector         User?         @relation(fields: [inspectorId], references: [id], onDelete: SetNull)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([orderId, status])
+  @@index([inspectionDate])
+  @@map("quality_inspections")
+}
+
+model Delivery {
+  id                String         @id @default(cuid())
+  orderId           String
+  order             Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  deliveryDate      DateTime
+  location          String
+  deliveredQuantity Int
+  remainingQuantity Int
+  receiverName      String
+  status            DeliveryStatus @default(SCHEDULED)
+  notes             String?
+  recordedById      String?
+  recordedBy        User?          @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([orderId, status])
+  @@index([deliveryDate])
+  @@map("deliveries")
+}
+
+model OrderExpense {
+  id          String          @id @default(cuid())
+  orderId     String
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  category    ExpenseCategory
+  amount      Decimal         @db.Decimal(18, 2)
+  currency    CurrencyCode    @default(EGP)
+  expenseDate DateTime
+  description String
+  reference   String?
+  createdById String?
+  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+
+  @@index([orderId, category])
+  @@index([expenseDate])
+  @@map("order_expenses")
+}
+
+model OrderDocument {
+  id           String           @id @default(cuid())
+  orderId      String
+  order        Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  category     DocumentCategory
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  data         Bytes
+  entityType   String?
+  entityId     String?
+  uploadedById String?
+  uploadedBy   User?            @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
+
+  @@index([orderId, category])
+  @@index([entityType, entityId])
+  @@map("order_documents")
 }
 
 model OrderParticipation {
@@ -173,6 +439,59 @@ model AttendanceRequest {
   @@index([orderId, status])
   @@index([userId, status])
   @@map("attendance_requests")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String?
+  user      User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role?
+  type      NotificationType
+  titleAr   String
+  titleEn   String
+  bodyAr    String
+  bodyEn    String
+  orderId   String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+  @@index([role, isRead, createdAt])
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id            String   @id @default(cuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action        String
+  entityType    String
+  entityId      String
+  previousValue String?
+  newValue      String?
+  createdAt     DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+model RolePermission {
+  id            String   @id @default(cuid())
+  role          Role     @unique
+  canView       Boolean  @default(true)
+  canCreate     Boolean  @default(false)
+  canEdit       Boolean  @default(false)
+  canDelete     Boolean  @default(false)
+  canApprove    Boolean  @default(false)
+  canExport     Boolean  @default(false)
+  canViewMoney  Boolean  @default(false)
+  canManageUser Boolean  @default(false)
+  canChangeStat Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
+
+  @@map("role_permissions")
 }
 
 model FaqItem {

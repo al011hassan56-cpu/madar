@@ -34,6 +34,46 @@ export function addMoneyStrings(left: string, right: string): string {
   return minorToFixedString(parseMoneyToMinor(left) + parseMoneyToMinor(right));
 }
 
+export function subtractMoneyStrings(left: string, right: string): string {
+  return minorToFixedString(parseMoneyToMinor(left) - parseMoneyToMinor(right));
+}
+
+export function sumMoneyStrings(values: readonly string[]): string {
+  let total = BigInt(0);
+  for (const val of values) {
+    total += parseMoneyToMinor(val);
+  }
+  return minorToFixedString(total);
+}
+
+export function computeOrderFinancials(input: {
+  targetQuantity: number;
+  unitPrice: string;
+  unitManufacturingCost: string;
+  estimatedExpenses: string;
+}): {
+  totalBudget: string;
+  totalEstimatedCost: string;
+  estimatedGrossMargin: string;
+} {
+  const totalBudget = multiplyMoneyByQuantity(
+    input.unitPrice,
+    input.targetQuantity,
+  );
+  const unitCostMinor = parseMoneyToMinor(input.unitManufacturingCost);
+  const mfgTotalMinor = unitCostMinor * BigInt(input.targetQuantity);
+  const expensesMinor = parseMoneyToMinor(input.estimatedExpenses);
+  const totalEstimatedCostMinor = mfgTotalMinor + expensesMinor;
+  const grossMarginMinor =
+    parseMoneyToMinor(totalBudget) - totalEstimatedCostMinor;
+
+  return {
+    totalBudget,
+    totalEstimatedCost: minorToFixedString(totalEstimatedCostMinor),
+    estimatedGrossMargin: minorToFixedString(grossMarginMinor),
+  };
+}
+
 export function multiplyMoneyByQuantity(unitPrice: string, quantity: number): string {
   if (!Number.isInteger(quantity) || quantity <= 0) {
     throw new Error("Quantity must be a positive integer.");

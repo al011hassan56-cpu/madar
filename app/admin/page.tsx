@@ -1,198 +1,187 @@
 import Link from "next/link";
-import { ShieldAlert } from "lucide-react";
-import { CreateOrderForm } from "@/components/admin/admin-forms";
-import { PageShell } from "@/components/layout/page-shell";
-import {
-  StatusBadge,
-  orderStatusTone,
-} from "@/components/orders/status-badge";
+import { AlertTriangle, PlusCircle } from "lucide-react";
+import { DashboardCharts } from "@/components/admin/dashboard-charts";
 import { Button } from "@/components/ui/button";
-import { isAdminRole, requireUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { getDictionary } from "@/lib/i18n/server";
 import { formatMoneyEgp } from "@/lib/money";
-import { getAdminOverview } from "@/server/services/order.service";
+import { getEffectivePermissions } from "@/lib/permissions";
+import { getEnterpriseDashboard } from "@/server/services/admin.service";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
-  const [user, { locale, t }] = await Promise.all([
-    requireUser(),
-    getDictionary(),
-  ]);
+export default async function AdminDashboardPage() {
+  const [user, { locale }] = await Promise.all([requireUser(), getDictionary()]);
+  const isAr = locale === "ar";
+  const perms = await getEffectivePermissions(user.role);
+  const data = await getEnterpriseDashboard(perms.canViewMoney);
 
-  if (!isAdminRole(user.role)) {
-    return (
-      <PageShell locale={locale} t={t}>
-        <section className="mx-auto max-w-lg px-4 py-20 text-center sm:px-6">
-          <div className="rounded-2xl border border-navy/10 bg-white p-10">
-            <ShieldAlert
-              className="mx-auto h-10 w-10 text-navy"
-              aria-hidden="true"
-            />
-            <h1 className="mt-4 text-xl font-bold text-navy">
-              {t.common.accessDeniedTitle}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t.common.accessDeniedBody}
-            </p>
-            <div className="mt-6">
-              <Link href="/dashboard">
-                <Button variant="primary" size="sm">
-                  {t.nav.dashboard}
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </section>
-      </PageShell>
-    );
-  }
-
-  const result = await getAdminOverview();
+  const kpiCards = [
+    { label: isAr ? "إجمالي الأوردرات" : "Total Orders", value: data.kpis.totalOrders.toLocaleString("en-US") },
+    { label: isAr ? "الأوردرات النشطة" : "Active Orders", value: data.kpis.activeOrders.toLocaleString("en-US") },
+    { label: isAr ? "بانتظار المراجعة" : "Pending Review", value: data.kpis.pendingReview.toLocaleString("en-US") },
+    { label: isAr ? "قيد الإنتاج" : "In Production", value: data.kpis.inProduction.toLocaleString("en-US") },
+    { label: isAr ? "متأخرة" : "Delayed Orders", value: data.kpis.delayedOrders.toLocaleString("en-US"), highlight: data.kpis.delayedOrders > 0 },
+    { label: isAr ? "مكتملة" : "Completed Orders", value: data.kpis.completedOrders.toLocaleString("en-US") },
+    { label: isAr ? "إجمالي الإنتاج (وحدة)" : "Total Produced Qty", value: data.kpis.totalProductionQuantity.toLocaleString("en-US") },
+    { label: isAr ? "إجمالي المسلَّم (وحدة)" : "Total Delivered Qty", value: data.kpis.totalDeliveredQuantity.toLocaleString("en-US") },
+    ...(perms.canViewMoney
+      ? [
+          {
+            label: isAr ? "إجمالي قيمة البيع" : "Total Sales Value",
+            value: formatMoneyEgp(data.kpis.totalSalesValueEgp ?? "0.00", locale),
+          },
+          {
+            label: isAr ? "التكاليف التقديرية" : "Est. Production Costs",
+            value: formatMoneyEgp(data.kpis.estimatedProductionCostEgp ?? "0.00", locale),
+          },
+          {
+            label: isAr ? "التكاليف الفعلية المسجلة" : "Actual Production Costs",
+            value: formatMoneyEgp(data.kpis.actualProductionCostEgp ?? "0.00", locale),
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <PageShell locale={locale} t={t}>
-      <section className="bg-navy text-mist">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <h1 className="text-2xl font-bold sm:text-3xl">{t.admin.title}</h1>
-          <p className="mt-1 text-sm text-mist/80">{t.admin.subtitle}</p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-navy">
+            {isAr ? "لوحة مؤشرات مدار" : "MADAR Operations Dashboard"}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {isAr
+              ? "كل المؤشرات والرسوم البيانية محسوبة مباشرة من قاعدة بيانات PostgreSQL."
+              : "All metrics and charts are computed live from PostgreSQL."}
+          </p>
         </div>
-      </section>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/orders">
+            <Button variant="outline" size="sm">
+              {isAr ? "إدارة الأوردرات" : "Manage Orders"}
+            </Button>
+          </Link>
+          {perms.canCreate ? (
+            <Link href="/admin/orders/new">
+              <Button variant="primary" size="sm">
+                <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                <span>{isAr ? "أوردر جديد" : "New Order"}</span>
+              </Button>
+            </Link>
+          ) : null}
+        </div>
+      </div>
 
-      <section className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-        {!result.ok ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-8 text-center text-sm text-amber-900">
-            {t.common.dbUnavailable}
+      {/* KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {kpiCards.map((card) => (
+          <div
+            key={card.label}
+            className={
+              card.highlight
+                ? "rounded-xl border border-amber-300 bg-amber-50 p-4"
+                : "rounded-xl border border-navy/10 bg-white p-4"
+            }
+          >
+            <p className="text-xs font-medium text-muted-foreground">
+              {card.label}
+            </p>
+            <p className="mt-2 text-xl font-bold text-navy" dir="ltr">
+              {card.value}
+            </p>
           </div>
-        ) : (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="rounded-xl border border-navy/10 bg-white p-5">
-                <p className="text-xs text-muted-foreground">{t.admin.kpiOrders}</p>
-                <p className="mt-2 text-2xl font-bold text-navy" dir="ltr">
-                  {result.data.ordersCount}
-                </p>
-              </div>
-              <div className="rounded-xl border border-navy/10 bg-white p-5">
-                <p className="text-xs text-muted-foreground">{t.admin.kpiBudget}</p>
-                <p className="mt-2 text-xl font-bold text-navy" dir="ltr">
-                  {formatMoneyEgp(result.data.totalBudgetEgp, locale)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-navy/10 bg-white p-5">
-                <p className="text-xs text-muted-foreground">{t.admin.kpiFunded}</p>
-                <p className="mt-2 text-xl font-bold text-navy" dir="ltr">
-                  {formatMoneyEgp(result.data.totalFundedEgp, locale)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-navy/10 bg-white p-5">
-                <p className="text-xs text-muted-foreground">
-                  {t.admin.kpiPendingParticipations}
-                </p>
-                <p className="mt-2 text-2xl font-bold text-navy" dir="ltr">
-                  {result.data.pendingParticipationsCount}
-                </p>
-              </div>
-              <div className="rounded-xl border border-navy/10 bg-white p-5">
-                <p className="text-xs text-muted-foreground">
-                  {t.admin.kpiPendingAttendance}
-                </p>
-                <p className="mt-2 text-2xl font-bold text-navy" dir="ltr">
-                  {result.data.pendingAttendanceCount}
-                </p>
-              </div>
-              <div className="rounded-xl border border-navy/10 bg-white p-5">
-                <p className="text-xs text-muted-foreground">{t.admin.kpiUsers}</p>
-                <p className="mt-2 text-2xl font-bold text-navy" dir="ltr">
-                  {result.data.usersCount}
-                </p>
-              </div>
-            </div>
+        ))}
+      </div>
 
-            <div className="rounded-xl border border-navy/10 bg-white p-6">
-              <h2 className="text-lg font-bold text-navy">
-                {t.admin.createOrderTitle}
-              </h2>
-              <p className="mt-1 mb-5 text-xs text-muted-foreground">
-                {t.admin.createOrderSubtitle}
-              </p>
-              <CreateOrderForm t={t} />
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-navy/10 bg-white">
-              <div className="border-b border-navy/10 px-6 py-4">
-                <h2 className="text-base font-bold text-navy">
-                  {t.admin.ordersListTitle}
-                </h2>
-              </div>
-
-              {result.data.orders.length === 0 ? (
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                  {t.admin.ordersListEmpty}
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-mist/70 text-xs text-navy/70">
-                      <tr>
-                        <th className="px-6 py-3 text-start font-semibold">
-                          {t.orders.code}
-                        </th>
-                        <th className="px-4 py-3 text-start font-semibold">
-                          {t.dashboard.orderCol}
-                        </th>
-                        <th className="px-4 py-3 text-start font-semibold">
-                          {t.orders.totalBudget}
-                        </th>
-                        <th className="px-4 py-3 text-start font-semibold">
-                          {t.orders.funded}
-                        </th>
-                        <th className="px-4 py-3 text-start font-semibold">
-                          {t.common.status}
-                        </th>
-                        <th className="px-6 py-3 text-end font-semibold">
-                          {t.common.actions}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-navy/10">
-                      {result.data.orders.map((order) => (
-                        <tr key={order.id}>
-                          <td className="px-6 py-4 font-mono text-xs text-navy" dir="ltr">
-                            {order.code}
-                          </td>
-                          <td className="px-4 py-4 font-semibold text-navy">
-                            {locale === "ar" ? order.titleAr : order.titleEn}
-                          </td>
-                          <td className="px-4 py-4 text-navy" dir="ltr">
-                            {formatMoneyEgp(order.totalBudget, locale)}
-                          </td>
-                          <td className="px-4 py-4 font-semibold text-navy" dir="ltr">
-                            {formatMoneyEgp(order.fundedAmount, locale)}
-                          </td>
-                          <td className="px-4 py-4">
-                            <StatusBadge
-                              label={t.statuses.order[order.status]}
-                              tone={orderStatusTone(order.status)}
-                            />
-                          </td>
-                          <td className="px-6 py-4 text-end">
-                            <Link href={`/admin/orders/${order.id}`}>
-                              <Button variant="outline" size="sm">
-                                {t.common.manage}
-                              </Button>
-                            </Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+      {/* Active Alerts */}
+      {data.alerts.length > 0 ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-amber-900">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            {isAr ? "تنبيهات تحتاج متابعة" : "Active Operational Alerts"}
+          </h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {data.alerts.slice(0, 6).map((alert, idx) => (
+              <Link
+                key={`${alert.orderId}-${alert.kind}-${idx}`}
+                href={`/admin/orders/${alert.orderId}`}
+                className="rounded-lg border border-amber-200 bg-white p-3 text-xs hover:border-amber-400"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-navy" dir="ltr">
+                    {alert.orderCode}
+                  </span>
+                  <span className="font-semibold text-amber-900">
+                    {isAr ? alert.titleAr : alert.titleEn}
+                  </span>
                 </div>
-              )}
-            </div>
-          </>
+                <p className="mt-1 text-muted-foreground">
+                  {isAr ? alert.detailAr : alert.detailEn}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* 6 Charts */}
+      <DashboardCharts charts={data.charts} locale={locale} />
+
+      {/* Recent Activities */}
+      <div className="rounded-xl border border-navy/10 bg-white p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-navy">
+            {isAr ? "أحدث الأنشطة (Recent Activities)" : "Recent Activities"}
+          </h2>
+          <Link
+            href="/admin/activity"
+            className="text-xs font-semibold text-navy underline underline-offset-4"
+          >
+            {isAr ? "عرض السجل الكامل" : "View full log"}
+          </Link>
+        </div>
+
+        {data.recentActivities.length === 0 ? (
+          <p className="py-6 text-center text-xs text-muted-foreground">
+            {isAr
+              ? "لا توجد أنشطة مسجلة بعد."
+              : "No recorded activities yet."}
+          </p>
+        ) : (
+          <ul className="divide-y divide-navy/10 text-xs">
+            {data.recentActivities.map((act) => (
+              <li
+                key={act.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-navy/10 px-2 py-0.5 font-mono font-semibold text-navy">
+                    {act.action}
+                  </span>
+                  <span className="text-navy font-medium">
+                    {act.entityType}
+                  </span>
+                  <span className="font-mono text-muted-foreground" dir="ltr">
+                    {act.entityId.slice(0, 10)}
+                  </span>
+                  {act.userName ? (
+                    <span className="text-muted-foreground">
+                      · {act.userName}
+                    </span>
+                  ) : null}
+                </div>
+                <span className="text-muted-foreground" dir="ltr">
+                  {new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-GB", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  }).format(new Date(act.createdAt))}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
-      </section>
-    </PageShell>
+      </div>
+    </div>
   );
 }

@@ -1,46 +1,48 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ShieldAlert } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, FileText, RotateCcw } from "lucide-react";
 import {
   CreateStageForm,
   OrderImageManager,
 } from "@/components/admin/admin-forms";
-import { PageShell } from "@/components/layout/page-shell";
+import {
+  DeliveryForm,
+  DocumentUploadForm,
+  ExpenseForm,
+  OrderStatusTransitionForm,
+  PrintReportButton,
+  ProductionUpdateForm,
+  QualityInspectionForm,
+} from "@/components/admin/order-operations-forms";
 import {
   StatusBadge,
-  orderStatusTone,
   reviewStatusTone,
   stageStatusTone,
 } from "@/components/orders/status-badge";
 import { Button } from "@/components/ui/button";
-import { isAdminRole, requireUser } from "@/lib/auth";
+import {
+  CUSTOMER_TYPE_LABELS,
+  DELIVERY_STATUS_LABELS,
+  DOCUMENT_CATEGORY_LABELS,
+  EXPENSE_CATEGORY_LABELS,
+  QUALITY_STATUS_LABELS,
+  orderStatusLabel,
+  orderStatusToneClass,
+} from "@/lib/admin-labels";
+import { requireUser } from "@/lib/auth";
 import { getDictionary } from "@/lib/i18n/server";
-import { formatMoneyEgp } from "@/lib/money";
+import { decimalLikeToString, formatMoneyEgp, sumMoneyStrings } from "@/lib/money";
+import { getEffectivePermissions } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
 import {
   reviewAttendanceRequestAction,
   reviewParticipationAction,
-  updateOrderStatusAction,
   updateStageStatusAction,
 } from "@/server/actions/admin";
-import { getAdminOrderManagementData } from "@/server/services/order.service";
+import { toggleArchiveOrderAction } from "@/server/actions/enterprise";
 
 export const dynamic = "force-dynamic";
 
-const ORDER_STATUSES = [
-  "DRAFT",
-  "OPEN",
-  "IN_PRODUCTION",
-  "QUALITY_CHECK",
-  "READY",
-  "COMPLETED",
-  "CANCELLED",
-] as const;
-
-const STAGE_STATUSES = [
-  "PENDING",
-  "IN_PROGRESS",
-  "COMPLETED",
-  "SKIPPED",
-] as const;
+const STAGE_STATUSES = ["PENDING", "IN_PROGRESS", "COMPLETED", "SKIPPED"] as const;
 
 export default async function AdminOrderDetailPage({
   params,
@@ -52,329 +54,517 @@ export default async function AdminOrderDetailPage({
     requireUser(),
     getDictionary(),
   ]);
-  const BackIcon = locale === "ar" ? ArrowRight : ArrowLeft;
+  const isAr = locale === "ar";
+  const perms = await getEffectivePermissions(user.role);
+  const BackIcon = isAr ? ArrowRight : ArrowLeft;
 
-  if (!isAdminRole(user.role)) {
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      customer: true,
+      productionManager: { select: { name: true } },
+      stages: { orderBy: { sortOrder: "asc" } },
+      statusHistory: {
+        orderBy: { createdAt: "desc" },
+        include: { changedBy: { select: { name: true } } },
+      },
+      productionUpdates: {
+        orderBy: { recordedAt: "desc" },
+        include: { recordedBy: { select: { name: true } } },
+      },
+      qualityInspections: { orderBy: { inspectionDate: "desc" } },
+      deliveries: { orderBy: { deliveryDate: "desc" } },
+      expenses: perms.canViewMoney
+        ? {
+            orderBy: { expenseDate: "desc" },
+            include: { createdBy: { select: { name: true } } },
+          }
+        : false,
+      documents: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          category: true,
+          fileName: true,
+          mimeType: true,
+          sizeBytes: true,
+          createdAt: true,
+        },
+      },
+      participations: {
+        orderBy: { createdAt: "desc" },
+        include: { user: { select: { name: true, email: true } } },
+      },
+      attendanceRequests: {
+        orderBy: { createdAt: "desc" },
+        include: { user: { select: { name: true, email: true } } },
+      },
+    },
+  });
+
+  if (!order) {
     return (
-      <PageShell locale={locale} t={t}>
-        <section className="mx-auto max-w-lg px-4 py-20 text-center sm:px-6">
-          <div className="rounded-2xl border border-navy/10 bg-white p-10">
-            <ShieldAlert
-              className="mx-auto h-10 w-10 text-navy"
-              aria-hidden="true"
-            />
-            <h1 className="mt-4 text-xl font-bold text-navy">
-              {t.common.accessDeniedTitle}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t.common.accessDeniedBody}
-            </p>
-          </div>
-        </section>
-      </PageShell>
+      <div className="mx-auto max-w-md rounded-xl border border-navy/10 bg-white p-10 text-center">
+        <h1 className="text-xl font-bold text-navy">{t.orders.notFoundTitle}</h1>
+        <Link href="/admin/orders" className="mt-4 inline-block">
+          <Button variant="primary" size="sm">
+            {isAr ? "قائمة الأوردرات" : "All Orders"}
+          </Button>
+        </Link>
+      </div>
     );
   }
 
-  const result = await getAdminOrderManagementData(id);
+  const imageUrl = order.imageMime
+    ? `/api/orders/${order.id}/image?v=${order.updatedAt.getTime()}`
+    : null;
+  const progressPercent =
+    order.targetQuantity > 0
+      ? Math.min(100, Math.floor((order.producedQuantity * 100) / order.targetQuantity))
+      : 0;
+  const remainingQty = Math.max(0, order.targetQuantity - order.producedQuantity);
+  const nextSortOrder = order.stages.reduce((m, s) => Math.max(m, s.sortOrder), 0) + 1;
 
-  if (!result.ok) {
-    return (
-      <PageShell locale={locale} t={t}>
-        <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-8 text-center text-sm text-amber-900">
-            {t.common.dbUnavailable}
-          </div>
-        </section>
-      </PageShell>
-    );
-  }
+  const expensesList = Array.isArray(order.expenses) ? order.expenses : [];
+  const actualCostEgp = sumMoneyStrings(
+    expensesList.map((e) => decimalLikeToString(e.amount)),
+  );
+  const visibleDocs = perms.canViewMoney
+    ? order.documents
+    : order.documents.filter((d) => d.category !== "FINANCIAL_DOCUMENT");
 
-  if (!result.data.order) {
-    return (
-      <PageShell locale={locale} t={t}>
-        <section className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6">
-          <h1 className="text-2xl font-bold text-navy">{t.orders.notFoundTitle}</h1>
-          <div className="mt-6">
-            <Link href="/admin">
-              <Button variant="primary">{t.nav.admin}</Button>
-            </Link>
-          </div>
-        </section>
-      </PageShell>
-    );
-  }
-
-  const { order, participations, attendanceRequests } = result.data;
-  const nextSortOrder =
-    order.stages.reduce((max, s) => Math.max(max, s.sortOrder), 0) + 1;
+  const fmtDate = (d: Date | null) =>
+    d
+      ? new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-GB", { dateStyle: "medium" }).format(d)
+      : "—";
 
   return (
-    <PageShell locale={locale} t={t}>
-      <section className="bg-navy text-mist">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-mist/80 hover:text-lime"
-          >
-            <BackIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t.nav.admin}</span>
-          </Link>
-
-          <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs text-lime" dir="ltr">
-                  {order.code}
-                </span>
-                <StatusBadge
-                  label={t.statuses.order[order.status]}
-                  tone={orderStatusTone(order.status)}
-                />
-              </div>
-              <h1 className="mt-1 text-2xl font-bold">
-                {locale === "ar" ? order.titleAr : order.titleEn}
-              </h1>
-              <p className="mt-1 text-xs text-mist/75" dir="ltr">
-                {formatMoneyEgp(order.fundedAmount, locale)} /{" "}
-                {formatMoneyEgp(order.totalBudget, locale)} ({order.fundingPercent}%)
-              </p>
-            </div>
-
-            <form
-              action={updateOrderStatusAction}
-              className="flex flex-wrap items-center gap-2"
+    <div className="space-y-6">
+      {/* Header Banner */}
+      <div className="rounded-xl bg-navy p-6 text-mist print:border print:border-navy print:bg-white print:text-navy">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2">
+            <Link
+              href="/admin/orders"
+              className="inline-flex items-center gap-1 text-xs text-mist/75 hover:text-lime print:hidden"
             >
-              <input type="hidden" name="orderId" value={order.id} />
-              <select
-                name="status"
-                defaultValue={order.status}
-                className="rounded-lg border border-mist/25 bg-navy px-3 py-2 text-xs text-mist outline-none focus:border-lime"
+              <BackIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isAr ? "كل الأوردرات" : "All Orders"}</span>
+            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-sm font-bold text-lime print:text-navy" dir="ltr">
+                {order.code}
+              </span>
+              <span
+                className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${orderStatusToneClass(order.status)}`}
               >
-                {ORDER_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {t.statuses.order[st]}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" variant="accent" size="sm">
-                {t.common.save}
-              </Button>
-            </form>
+                {orderStatusLabel(order.status, locale)}
+              </span>
+              {order.isArchived ? (
+                <span className="rounded-full bg-red-200 px-2.5 py-0.5 text-xs font-semibold text-red-900">
+                  {isAr ? "مؤرشَف" : "Archived"}
+                </span>
+              ) : null}
+            </div>
+            <h1 className="text-2xl font-bold">
+              {isAr ? order.titleAr : order.titleEn}
+            </h1>
+            <p className="text-xs text-mist/75 print:text-muted-foreground">
+              {order.factoryName} · {order.city}
+              {order.customer
+                ? ` · ${order.customer.name} (${CUSTOMER_TYPE_LABELS[order.customer.type][locale]})`
+                : ""}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <PrintReportButton label={isAr ? "طباعة التقرير" : "Print Report"} />
+            {perms.canDelete ? (
+              <form action={toggleArchiveOrderAction}>
+                <input type="hidden" name="orderId" value={order.id} />
+                <input
+                  type="hidden"
+                  name="archive"
+                  value={order.isArchived ? "false" : "true"}
+                />
+                <Button type="submit" variant="outline" size="sm" className="border-mist/30 text-mist hover:bg-mist/10">
+                  {order.isArchived ? (
+                    <>
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      <span>{isAr ? "استعادة" : "Restore"}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="h-4 w-4" aria-hidden="true" />
+                      <span>{isAr ? "أرشفة" : "Archive"}</span>
+                    </>
+                  )}
+                </Button>
+              </form>
+            ) : null}
           </div>
         </div>
+
+        {/* Progress Summary */}
+        <div className="mt-5 grid gap-3 border-t border-mist/15 pt-4 text-xs sm:grid-cols-4">
+          <div>
+            <p className="text-mist/65">{isAr ? "المستهدف" : "Target"}</p>
+            <p className="mt-0.5 text-base font-bold" dir="ltr">{order.targetQuantity.toLocaleString("en-US")}</p>
+          </div>
+          <div>
+            <p className="text-mist/65">{isAr ? "المنتَج / المتبقي" : "Produced / Remaining"}</p>
+            <p className="mt-0.5 text-base font-bold" dir="ltr">
+              {order.producedQuantity.toLocaleString("en-US")} / {remainingQty.toLocaleString("en-US")} ({progressPercent}%)
+            </p>
+          </div>
+          <div>
+            <p className="text-mist/65">{isAr ? "المسلَّم" : "Delivered"}</p>
+            <p className="mt-0.5 text-base font-bold" dir="ltr">{order.deliveredQuantity.toLocaleString("en-US")}</p>
+          </div>
+          <div>
+            <p className="text-mist/65">{isAr ? "التسليم المتوقع" : "Expected End"}</p>
+            <p className="mt-0.5 text-base font-bold">{fmtDate(order.finalDeliveryDate ?? order.expectedEndDate)}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Status Transition + History */}
+      <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-4">
+        <h2 className="text-base font-bold text-navy">
+          {isAr ? "حالة الأوردر وسجل التغييرات" : "Order Status & Transition History"}
+        </h2>
+        {perms.canChangeStat ? (
+          <OrderStatusTransitionForm orderId={order.id} currentStatus={order.status} locale={locale} />
+        ) : null}
+        {order.statusHistory.length > 0 ? (
+          <ol className="space-y-2 border-t border-navy/10 pt-4 text-xs">
+            {order.statusHistory.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-mist/40 px-3 py-2">
+                <span className="font-medium text-navy">
+                  {h.fromStatus ? `${orderStatusLabel(h.fromStatus, locale)} → ` : ""}
+                  <strong>{orderStatusLabel(h.toStatus, locale)}</strong>
+                  {h.note ? ` · ${h.note}` : ""}
+                </span>
+                <span className="text-muted-foreground" dir="ltr">
+                  {h.changedBy?.name ?? "System"} ·{" "}
+                  {new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-GB", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  }).format(h.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
       </section>
 
-      <section className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-        <div className="rounded-xl border border-navy/10 bg-white p-6">
-          <h2 className="mb-4 text-lg font-bold text-navy">
-            {t.admin.modelImageTitle}
+      {/* Product Specifications + Model Image */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-3">
+          <h2 className="text-base font-bold text-navy">
+            {isAr ? "مواصفات المنتج والخامة" : "Product & Fabric Specifications"}
           </h2>
+          <dl className="grid grid-cols-2 gap-3 text-xs">
+            <div><dt className="text-muted-foreground">{isAr ? "الفئة" : "Category"}</dt><dd className="font-semibold text-navy">{order.productCategory ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">{isAr ? "النوع" : "Type"}</dt><dd className="font-semibold text-navy">{order.productType ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">{isAr ? "القماش" : "Fabric"}</dt><dd className="font-semibold text-navy">{order.fabricType ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">{isAr ? "التركيب" : "Composition"}</dt><dd className="font-semibold text-navy">{order.fabricComposition ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">GSM</dt><dd className="font-semibold text-navy" dir="ltr">{order.fabricWeightGsm ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">{isAr ? "الألوان" : "Colors"}</dt><dd className="font-semibold text-navy">{order.productColors ?? order.fabricColor ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">{isAr ? "المقاسات" : "Sizes"}</dt><dd className="font-semibold text-navy">{order.availableSizes ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">{isAr ? "توزيع المقاسات" : "Size Dist."}</dt><dd className="font-semibold text-navy">{order.sizeDistribution ?? "—"}</dd></div>
+          </dl>
+          {order.manufacturingSpecs ? (
+            <p className="rounded-lg bg-mist/50 p-3 text-xs text-navy">{order.manufacturingSpecs}</p>
+          ) : null}
+          {order.requiredAccessories ? (
+            <p className="text-xs text-muted-foreground">
+              <strong className="text-navy">{isAr ? "الإكسسوارات: " : "Accessories: "}</strong>
+              {order.requiredAccessories}
+            </p>
+          ) : null}
+        </section>
+
+        <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-4">
+          <h2 className="text-base font-bold text-navy">{t.admin.modelImageTitle}</h2>
           <OrderImageManager
             orderId={order.id}
-            imageUrl={order.imageUrl}
-            alt={locale === "ar" ? order.titleAr : order.titleEn}
+            imageUrl={imageUrl}
+            alt={isAr ? order.titleAr : order.titleEn}
             t={t}
           />
-        </div>
+        </section>
+      </div>
 
-        <div className="rounded-xl border border-navy/10 bg-white p-6">
-          <h2 className="text-lg font-bold text-navy">{t.admin.stagesTitle}</h2>
-          <div className="mt-4 space-y-3">
-            {order.stages.map((stage) => (
-              <div
-                key={stage.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-navy/10 p-4"
+      {/* Documents & Attachments */}
+      <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-4">
+        <h2 className="text-base font-bold text-navy">
+          {isAr ? "الملفات والمرفقات (Tech Pack / تصاميم / مستندات)" : "Documents & Attachments"}
+        </h2>
+        {perms.canEdit ? (
+          <DocumentUploadForm orderId={order.id} locale={locale} />
+        ) : null}
+        {visibleDocs.length === 0 ? (
+          <p className="text-xs text-muted-foreground">{isAr ? "لا توجد مرفقات مرفوعة." : "No attachments uploaded."}</p>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleDocs.map((doc) => (
+              <a
+                key={doc.id}
+                href={`/api/admin/documents/${doc.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 rounded-lg border border-navy/10 p-3 text-xs hover:bg-mist/50"
               >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-navy">
-                      {stage.sortOrder}.{" "}
-                      {locale === "ar" ? stage.titleAr : stage.titleEn}
-                    </span>
-                    <StatusBadge
-                      label={t.statuses.stage[stage.status]}
-                      tone={stageStatusTone(stage.status)}
-                    />
-                  </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {locale === "ar" ? stage.descriptionAr : stage.descriptionEn}
+                <FileText className="h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-navy">{doc.fileName}</p>
+                  <p className="text-muted-foreground">
+                    {DOCUMENT_CATEGORY_LABELS[doc.category][locale]} · {Math.max(1, Math.round(doc.sizeBytes / 1024))} KB
                   </p>
                 </div>
-
-                <form
-                  action={updateStageStatusAction}
-                  className="flex items-center gap-2"
-                >
-                  <input type="hidden" name="stageId" value={stage.id} />
-                  <input type="hidden" name="orderId" value={order.id} />
-                  <select
-                    name="status"
-                    defaultValue={stage.status}
-                    className="rounded-lg border border-navy/20 bg-white px-2.5 py-1.5 text-xs text-navy outline-none focus:border-navy"
-                  >
-                    {STAGE_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {t.statuses.stage[st]}
-                      </option>
-                    ))}
-                  </select>
-                  <Button type="submit" variant="outline" size="sm">
-                    {t.common.save}
-                  </Button>
-                </form>
-              </div>
+              </a>
             ))}
           </div>
-
-          <div className="mt-6 border-t border-navy/10 pt-5">
-            <h3 className="mb-3 text-sm font-bold text-navy">
-              {t.admin.addStageTitle}
-            </h3>
-            <CreateStageForm
-              orderId={order.id}
-              nextSortOrder={nextSortOrder}
-              t={t}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-navy/10 bg-white p-6">
-          <h2 className="text-lg font-bold text-navy">
-            {t.admin.participationsTitle}
-          </h2>
-          {participations.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              {t.admin.participationsEmpty}
-            </p>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {participations.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-navy/10 p-4"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-navy">
-                        {p.userName}
-                      </span>
-                      <span className="text-xs text-muted-foreground" dir="ltr">
-                        {p.userEmail}
-                      </span>
-                      <StatusBadge
-                        label={t.statuses.participation[p.status]}
-                        tone={reviewStatusTone(p.status)}
-                      />
-                    </div>
-                    <p className="mt-1 text-xs text-navy" dir="ltr">
-                      {p.quantity.toLocaleString("en-US")} units ·{" "}
-                      {formatMoneyEgp(p.amount, locale)}
-                    </p>
-                    {p.notes ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {p.notes}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <form action={reviewParticipationAction}>
-                      <input type="hidden" name="participationId" value={p.id} />
-                      <input type="hidden" name="orderId" value={order.id} />
-                      <input type="hidden" name="status" value="APPROVED" />
-                      <Button type="submit" variant="accent" size="sm">
-                        {t.admin.approve}
-                      </Button>
-                    </form>
-                    <form action={reviewParticipationAction}>
-                      <input type="hidden" name="participationId" value={p.id} />
-                      <input type="hidden" name="orderId" value={order.id} />
-                      <input type="hidden" name="status" value="REJECTED" />
-                      <Button type="submit" variant="outline" size="sm">
-                        {t.admin.reject}
-                      </Button>
-                    </form>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-xl border border-navy/10 bg-white p-6">
-          <h2 className="text-lg font-bold text-navy">
-            {t.admin.attendanceTitle}
-          </h2>
-          {attendanceRequests.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              {t.admin.attendanceEmpty}
-            </p>
-          ) : (
-            <div className="mt-4 space-y-4">
-              {attendanceRequests.map((req) => (
-                <div
-                  key={req.id}
-                  className="rounded-lg border border-navy/10 p-4"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-navy">
-                          {req.userName}
-                        </span>
-                        <span className="text-xs text-muted-foreground" dir="ltr">
-                          {req.userEmail}
-                        </span>
-                        <StatusBadge
-                          label={t.statuses.attendance[req.status]}
-                          tone={reviewStatusTone(req.status)}
-                        />
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t.common.date}:{" "}
-                        {new Intl.DateTimeFormat(
-                          locale === "ar" ? "ar-EG" : "en-GB",
-                          { dateStyle: "medium" },
-                        ).format(new Date(req.requestedDate))}{" "}
-                        · {t.admin.attendees}: {req.attendeesCount}
-                      </p>
-                      <p className="mt-1 text-sm text-navy/90">{req.purpose}</p>
-                    </div>
-                  </div>
-
-                  <form
-                    action={reviewAttendanceRequestAction}
-                    className="mt-3 flex flex-wrap items-center gap-2"
-                  >
-                    <input type="hidden" name="requestId" value={req.id} />
-                    <input type="hidden" name="orderId" value={order.id} />
-                    <input
-                      name="adminNote"
-                      defaultValue={req.adminNote ?? ""}
-                      placeholder={t.admin.adminNotePlaceholder}
-                      className="min-w-[200px] flex-1 rounded-lg border border-navy/20 bg-white px-3 py-1.5 text-xs text-navy outline-none focus:border-navy"
-                    />
-                    <select
-                      name="status"
-                      defaultValue={
-                        req.status === "PENDING" ? "APPROVED" : req.status
-                      }
-                      className="rounded-lg border border-navy/20 bg-white px-2.5 py-1.5 text-xs text-navy outline-none focus:border-navy"
-                    >
-                      <option value="APPROVED">{t.admin.approve}</option>
-                      <option value="REJECTED">{t.admin.reject}</option>
-                      <option value="ATTENDED">{t.admin.markAttended}</option>
-                    </select>
-                    <Button type="submit" variant="primary" size="sm">
-                      {t.common.save}
-                    </Button>
-                  </form>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
       </section>
-    </PageShell>
+
+      {/* Production Tracking */}
+      <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-4">
+        <h2 className="text-base font-bold text-navy">
+          {isAr ? "تحديثات الإنتاج" : "Production Tracking Updates"}
+        </h2>
+        {perms.canEdit ? (
+          <ProductionUpdateForm orderId={order.id} currentProduced={order.producedQuantity} locale={locale} />
+        ) : null}
+        {order.productionUpdates.length === 0 ? (
+          <p className="text-xs text-muted-foreground">{isAr ? "لا توجد تحديثات إنتاج مسجلة بعد." : "No production updates yet."}</p>
+        ) : (
+          <ul className="space-y-2 text-xs">
+            {order.productionUpdates.map((u) => (
+              <li key={u.id} className="rounded-lg border border-navy/10 p-3">
+                <div className="flex flex-wrap justify-between gap-2 font-semibold text-navy">
+                  <span dir="ltr">
+                    {u.producedQuantity} / {order.targetQuantity} ({u.progressPercent}%)
+                  </span>
+                  <span className="text-muted-foreground" dir="ltr">
+                    {u.recordedBy?.name ?? "—"} · {fmtDate(u.recordedAt)}
+                  </span>
+                </div>
+                {u.notes ? <p className="mt-1 text-navy/80">{u.notes}</p> : null}
+                {u.delayReason ? <p className="mt-1 font-medium text-amber-800">{isAr ? "سبب التأخير: " : "Delay: "}{u.delayReason}</p> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Quality Control & Delivery */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-4">
+          <h2 className="text-base font-bold text-navy">
+            {isAr ? "تقارير فحص الجودة" : "Quality Control Inspections"}
+          </h2>
+          {perms.canApprove ? (
+            <QualityInspectionForm orderId={order.id} defaultInspector={user.name} locale={locale} />
+          ) : null}
+          {order.qualityInspections.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{isAr ? "لا توجد تقارير جودة." : "No QC reports yet."}</p>
+          ) : (
+            <ul className="space-y-2 text-xs">
+              {order.qualityInspections.map((q) => (
+                <li key={q.id} className="rounded-lg border border-navy/10 p-3">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="font-semibold text-navy">
+                      {QUALITY_STATUS_LABELS[q.status][locale]} · {q.inspectorName}
+                    </span>
+                    <span className="text-muted-foreground" dir="ltr">
+                      {fmtDate(q.inspectionDate)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-navy/80" dir="ltr">
+                    Inspected: {q.inspectedQuantity} | Accepted: {q.acceptedQuantity} | Rejected: {q.rejectedQuantity}
+                  </p>
+                  {q.defectNotes ? <p className="mt-1 text-muted-foreground">{q.defectNotes}</p> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-4">
+          <h2 className="text-base font-bold text-navy">
+            {isAr ? "سجل التسليم" : "Delivery Records"}
+          </h2>
+          {perms.canEdit ? (
+            <DeliveryForm orderId={order.id} locale={locale} />
+          ) : null}
+          {order.deliveries.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{isAr ? "لا توجد تسليمات مسجلة." : "No deliveries recorded yet."}</p>
+          ) : (
+            <ul className="space-y-2 text-xs">
+              {order.deliveries.map((d) => (
+                <li key={d.id} className="rounded-lg border border-navy/10 p-3">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="font-semibold text-navy">
+                      {DELIVERY_STATUS_LABELS[d.status][locale]} · {d.receiverName}
+                    </span>
+                    <span className="text-muted-foreground" dir="ltr">
+                      {fmtDate(d.deliveryDate)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-navy/80" dir="ltr">
+                    Delivered: {d.deliveredQuantity} | Remaining: {d.remainingQuantity} | {d.location}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {/* Internal Financial Records (STRICTLY RBAC GATED) */}
+      {perms.canViewMoney ? (
+        <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-navy">
+              {isAr ? "السجلات المحاسبية الداخلية للأوردر (EGP)" : "Internal Order Financial Records (EGP)"}
+            </h2>
+            <span className="rounded-full bg-mist px-3 py-1 text-[11px] font-semibold text-navy">
+              {isAr ? "للتسجيل الداخلي فقط" : "Internal bookkeeping only"}
+            </span>
+          </div>
+          <div className="grid gap-3 rounded-xl bg-mist/60 p-4 text-xs sm:grid-cols-4">
+            <div><p className="text-muted-foreground">{isAr ? "قيمة البيع" : "Sales Value"}</p><p className="mt-1 font-bold text-navy" dir="ltr">{formatMoneyEgp(decimalLikeToString(order.totalBudget), locale)}</p></div>
+            <div><p className="text-muted-foreground">{isAr ? "التكلفة التقديرية" : "Estimated Cost"}</p><p className="mt-1 font-bold text-navy" dir="ltr">{formatMoneyEgp(decimalLikeToString(order.totalEstimatedCost), locale)}</p></div>
+            <div><p className="text-muted-foreground">{isAr ? "المصروف الفعلي" : "Actual Cost"}</p><p className="mt-1 font-bold text-navy" dir="ltr">{formatMoneyEgp(actualCostEgp, locale)}</p></div>
+            <div><p className="text-muted-foreground">{isAr ? "الهامش التقديري" : "Est. Gross Margin"}</p><p className="mt-1 font-bold text-navy" dir="ltr">{formatMoneyEgp(decimalLikeToString(order.estimatedGrossMargin), locale)}</p></div>
+          </div>
+          {perms.canCreate ? <ExpenseForm orderId={order.id} locale={locale} /> : null}
+          {expensesList.length > 0 ? (
+            <ul className="divide-y divide-navy/10 text-xs">
+              {expensesList.map((e) => (
+                <li key={e.id} className="flex flex-wrap justify-between gap-2 py-2.5">
+                  <div>
+                    <span className="font-semibold text-navy">{EXPENSE_CATEGORY_LABELS[e.category][locale]}</span>
+                    <span className="text-muted-foreground"> · {e.description}</span>
+                  </div>
+                  <div className="flex gap-3 font-mono font-bold text-navy" dir="ltr">
+                    <span>{formatMoneyEgp(decimalLikeToString(e.amount), locale)}</span>
+                    <span className="font-normal text-muted-foreground">{fmtDate(e.expenseDate)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+
+      {/* Roadmap Stages */}
+      <section className="rounded-xl border border-navy/10 bg-white p-6 print:hidden">
+        <h2 className="text-base font-bold text-navy">{t.admin.stagesTitle}</h2>
+        <div className="mt-4 space-y-2.5">
+          {order.stages.map((stage) => (
+            <div key={stage.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-navy/10 p-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-navy">
+                    {stage.sortOrder}. {isAr ? stage.titleAr : stage.titleEn}
+                  </span>
+                  <StatusBadge label={t.statuses.stage[stage.status]} tone={stageStatusTone(stage.status)} />
+                </div>
+              </div>
+              {perms.canChangeStat ? (
+                <form action={updateStageStatusAction} className="flex items-center gap-2">
+                  <input type="hidden" name="stageId" value={stage.id} />
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <select name="status" defaultValue={stage.status} className="rounded-lg border border-navy/20 bg-white px-2 py-1 text-xs text-navy">
+                    {STAGE_STATUSES.map((st) => (
+                      <option key={st} value={st}>{t.statuses.stage[st]}</option>
+                    ))}
+                  </select>
+                  <Button type="submit" variant="outline" size="sm">{t.common.save}</Button>
+                </form>
+              ) : null}
+            </div>
+          ))}
+        </div>
+        {perms.canEdit ? (
+          <div className="mt-5 border-t border-navy/10 pt-4">
+            <h3 className="mb-2 text-xs font-bold text-navy">{t.admin.addStageTitle}</h3>
+            <CreateStageForm orderId={order.id} nextSortOrder={nextSortOrder} t={t} />
+          </div>
+        ) : null}
+      </section>
+
+      {/* Legacy Participations & Attendance Requests Preserved */}
+      <div className="grid gap-6 lg:grid-cols-2 print:hidden">
+        <section className="rounded-xl border border-navy/10 bg-white p-6">
+          <h2 className="mb-3 text-base font-bold text-navy">{t.admin.participationsTitle}</h2>
+          {order.participations.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{t.admin.participationsEmpty}</p>
+          ) : (
+            <div className="space-y-2.5 text-xs">
+              {order.participations.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-navy/10 p-3">
+                  <div>
+                    <p className="font-semibold text-navy">{p.user.name} · {p.quantity}</p>
+                    <StatusBadge label={t.statuses.participation[p.status]} tone={reviewStatusTone(p.status)} />
+                  </div>
+                  {perms.canApprove ? (
+                    <div className="flex gap-1.5">
+                      <form action={reviewParticipationAction}>
+                        <input type="hidden" name="participationId" value={p.id} />
+                        <input type="hidden" name="orderId" value={order.id} />
+                        <input type="hidden" name="status" value="APPROVED" />
+                        <Button type="submit" variant="accent" size="sm">{t.admin.approve}</Button>
+                      </form>
+                      <form action={reviewParticipationAction}>
+                        <input type="hidden" name="participationId" value={p.id} />
+                        <input type="hidden" name="orderId" value={order.id} />
+                        <input type="hidden" name="status" value="REJECTED" />
+                        <Button type="submit" variant="outline" size="sm">{t.admin.reject}</Button>
+                      </form>
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-xl border border-navy/10 bg-white p-6">
+          <h2 className="mb-3 text-base font-bold text-navy">{t.admin.attendanceTitle}</h2>
+          {order.attendanceRequests.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{t.admin.attendanceEmpty}</p>
+          ) : (
+            <div className="space-y-2.5 text-xs">
+              {order.attendanceRequests.map((req) => (
+                <div key={req.id} className="rounded-lg border border-navy/10 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-navy">{req.user.name}</span>
+                    <StatusBadge label={t.statuses.attendance[req.status]} tone={reviewStatusTone(req.status)} />
+                  </div>
+                  <p className="mt-1 text-muted-foreground">{req.purpose}</p>
+                  {perms.canApprove ? (
+                    <form action={reviewAttendanceRequestAction} className="mt-2 flex flex-wrap gap-2">
+                      <input type="hidden" name="requestId" value={req.id} />
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <input name="adminNote" defaultValue={req.adminNote ?? ""} placeholder={t.admin.adminNotePlaceholder} className="min-w-[160px] flex-1 rounded border border-navy/20 px-2 py-1 text-xs" />
+                      <select name="status" defaultValue={req.status === "PENDING" ? "APPROVED" : req.status} className="rounded border border-navy/20 px-2 py-1 text-xs">
+                        <option value="APPROVED">{t.admin.approve}</option>
+                        <option value="REJECTED">{t.admin.reject}</option>
+                        <option value="ATTENDED">{t.admin.markAttended}</option>
+                      </select>
+                      <Button type="submit" variant="primary" size="sm">{t.common.save}</Button>
+                    </form>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }

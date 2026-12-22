@@ -25,3 +25,9 @@ next-env.d.ts
 # prisma
 prisma/*.db
 prisma/*.db-journal
+
+.vercel
+.env*
+
+# local db backups
+backups/
