@@ -72,7 +72,25 @@ export default async function AdminFinancePage() {
             {isAr ? "ملخص الأوردرات المالي" : "Per-Order Financial Summary"}
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className="divide-y divide-navy/10 md:hidden">
+          {data.orderRows.map((r) => (
+            <div key={r.id} className="space-y-2 p-4 text-xs">
+              <div className="flex items-center justify-between">
+                <Link href={`/admin/orders/${r.id}`} className="font-mono font-bold text-navy hover:underline" dir="ltr">
+                  {r.code}
+                </Link>
+                <span className="font-bold text-navy" dir="ltr">{formatMoneyEgp(r.grossMargin, locale)}</span>
+              </div>
+              <p className="text-muted-foreground">{isAr ? r.titleAr : r.titleEn}</p>
+              <div className="grid grid-cols-3 gap-2 rounded-lg bg-mist/60 p-2 text-center">
+                <div><p className="text-[10px] text-muted-foreground">{isAr ? "بيع" : "Sales"}</p><p className="font-semibold text-navy" dir="ltr">{formatMoneyEgp(r.salesValue, locale)}</p></div>
+                <div><p className="text-[10px] text-muted-foreground">{isAr ? "تقديري" : "Est."}</p><p className="font-semibold text-navy" dir="ltr">{formatMoneyEgp(r.estimatedCost, locale)}</p></div>
+                <div><p className="text-[10px] text-muted-foreground">{isAr ? "فعلي" : "Actual"}</p><p className="font-semibold text-navy" dir="ltr">{formatMoneyEgp(r.actualCost, locale)}</p></div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-xs">
             <thead className="bg-mist/70 text-navy/80">
               <tr>
@@ -114,7 +132,21 @@ export default async function AdminFinancePage() {
             {isAr ? "لا توجد حركات مالية مسجلة بعد." : "No expense entries recorded yet."}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="divide-y divide-navy/10 md:hidden">
+            {data.expenses.map((e) => (
+              <div key={e.id} className="space-y-1 p-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-navy" dir="ltr">{e.orderCode}</span>
+                  <span className="font-bold text-navy" dir="ltr">{formatMoneyEgp(e.amount, locale)}</span>
+                </div>
+                <p className="font-medium text-navy">{EXPENSE_CATEGORY_LABELS[e.category][locale]}</p>
+                <p className="text-muted-foreground">{e.description}{e.reference ? ` (${e.reference})` : ""}</p>
+                <p className="text-[11px] text-muted-foreground" dir="ltr">{e.expenseDate.slice(0, 10)}</p>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-xs">
               <thead className="bg-mist/70 text-navy/80">
                 <tr>
@@ -138,6 +170,7 @@ export default async function AdminFinancePage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

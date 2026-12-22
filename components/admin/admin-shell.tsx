@@ -4,17 +4,17 @@ import {
   Bell,
   ClipboardList,
   Factory,
+  Globe,
   Landmark,
   LayoutDashboard,
   LogOut,
   PlusCircle,
   ShieldCheck,
   Users,
-  Globe,
 } from "lucide-react";
+import { AdminMobileNav } from "@/components/admin/admin-mobile-nav";
 import { Logo } from "@/components/brand/logo";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
-import { Button } from "@/components/ui/button";
 import type { SessionUser } from "@/lib/auth";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -45,49 +45,15 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const isAr = locale === "ar";
+  const roleLabel = getRoleLabel(user.role, locale);
   const items: NavItem[] = [
-    {
-      href: "/admin",
-      label: isAr ? "لوحة المؤشرات" : "Overview",
-      icon: LayoutDashboard,
-      visible: permissions.canView,
-    },
-    {
-      href: "/admin/orders",
-      label: isAr ? "إدارة الأوردرات" : "Orders",
-      icon: ClipboardList,
-      visible: permissions.canView,
-    },
-    {
-      href: "/admin/orders/new",
-      label: isAr ? "إنشاء أوردر" : "New Order",
-      icon: PlusCircle,
-      visible: permissions.canCreate,
-    },
-    {
-      href: "/admin/production",
-      label: isAr ? "متابعة الإنتاج" : "Production",
-      icon: Factory,
-      visible: permissions.canView,
-    },
-    {
-      href: "/admin/quality",
-      label: isAr ? "الجودة والتسليم" : "QC & Delivery",
-      icon: ShieldCheck,
-      visible: permissions.canView,
-    },
-    {
-      href: "/admin/finance",
-      label: isAr ? "السجلات المالية" : "Financial Records",
-      icon: Landmark,
-      visible: permissions.canViewMoney,
-    },
-    {
-      href: "/admin/users",
-      label: isAr ? "المستخدمون والصلاحيات" : "Users & Roles",
-      icon: Users,
-      visible: permissions.canManageUser,
-    },
+    { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, visible: permissions.canView },
+    { href: "/admin/orders", label: isAr ? "إدارة الأوردرات" : "Orders", icon: ClipboardList, visible: permissions.canView },
+    { href: "/admin/orders/new", label: isAr ? "إنشاء أوردر" : "New Order", icon: PlusCircle, visible: permissions.canCreate },
+    { href: "/admin/production", label: isAr ? "متابعة الإنتاج" : "Production", icon: Factory, visible: permissions.canView },
+    { href: "/admin/quality", label: isAr ? "الجودة والتسليم" : "QC & Delivery", icon: ShieldCheck, visible: permissions.canView },
+    { href: "/admin/finance", label: isAr ? "السجلات المالية" : "Financial Records", icon: Landmark, visible: permissions.canViewMoney },
+    { href: "/admin/users", label: isAr ? "المستخدمون والصلاحيات" : "Users & Roles", icon: Users, visible: permissions.canManageUser },
     {
       href: "/admin/activity",
       label: isAr ? "الإشعارات والسجل" : "Activity & Alerts",
@@ -98,7 +64,7 @@ export function AdminShell({
   ].filter((item) => item.visible);
 
   return (
-    <div className="flex min-h-dvh bg-mist/40 print:bg-white">
+    <div className="flex min-h-dvh overflow-x-clip bg-mist/40 print:bg-white">
       <aside className="hidden w-64 shrink-0 flex-col bg-navy text-mist lg:flex print:hidden">
         <div className="flex h-16 items-center border-b border-mist/10 px-5">
           <Link href="/admin" aria-label={t.brand}>
@@ -132,7 +98,7 @@ export function AdminShell({
         <div className="space-y-3 border-t border-mist/10 p-4 text-xs">
           <div>
             <p className="font-bold text-mist">{user.name}</p>
-            <p className="text-lime">{getRoleLabel(user.role, locale)}</p>
+            <p className="text-lime">{roleLabel}</p>
           </div>
           <div className="flex items-center gap-2">
             <Link
@@ -159,26 +125,26 @@ export function AdminShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-navy/10 bg-white/95 backdrop-blur print:hidden">
+        <header className="sticky top-0 z-30 border-b border-navy/10 bg-white/95 pt-safe backdrop-blur print:hidden">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
-            <div className="flex items-center gap-3">
-              <Link href="/admin" className="lg:hidden">
+            <div className="flex min-w-0 items-center gap-3">
+              <Link href="/admin" className="shrink-0 lg:hidden">
                 <Logo surface="light" className="max-h-8" />
               </Link>
-              <div className="hidden sm:block">
-                <p className="text-sm font-bold text-navy">
+              <div className="hidden min-w-0 sm:block">
+                <p className="truncate text-sm font-bold text-navy">
                   {isAr ? "مركز إدارة الإنتاج والأوردرات" : "Operations & Order Control Center"}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {getRoleLabel(user.role, locale)} · {user.name}
+                <p className="truncate text-xs text-muted-foreground">
+                  {roleLabel} · {user.name}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 href="/admin/activity"
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-navy/15 text-navy hover:bg-navy/5"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-navy/15 text-navy hover:bg-navy/5"
                 aria-label={isAr ? "الإشعارات" : "Notifications"}
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
@@ -189,31 +155,20 @@ export function AdminShell({
                 ) : null}
               </Link>
               <LocaleSwitcher current={locale} label={t.locale.switchTo} />
-              <form action={logoutAction} className="lg:hidden">
-                <Button type="submit" variant="outline" size="sm">
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </form>
+              <AdminMobileNav
+                userName={user.name}
+                roleLabel={roleLabel}
+                permissions={permissions}
+                unreadNotifications={unreadNotifications}
+                locale={locale}
+              />
             </div>
           </div>
-
-          <nav
-            className="flex items-center gap-1 overflow-x-auto border-t border-navy/10 px-4 py-1.5 lg:hidden"
-            aria-label="Mobile admin navigation"
-          >
-            {items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium text-navy hover:bg-navy/5"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 print:p-0">{children}</main>
+        <main className="flex-1 p-4 pb-24 sm:p-6 lg:p-8 lg:pb-8 print:p-0">
+          {children}
+        </main>
       </div>
     </div>
   );

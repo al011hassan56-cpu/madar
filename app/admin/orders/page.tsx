@@ -228,7 +228,77 @@ export default async function AdminOrdersListPage({
               : "No orders match the current filters."}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile Cards */}
+          <div className="divide-y divide-navy/10 md:hidden">
+            {result.orders.map((order) => (
+              <article key={order.id} className="space-y-3 p-4">
+                <div className="flex items-start gap-3">
+                  {order.imageUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={order.imageUrl}
+                      alt={order.code}
+                      width={64}
+                      height={64}
+                      loading="lazy"
+                      className="h-14 w-14 shrink-0 rounded-xl border border-navy/10 object-cover"
+                    />
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-navy" dir="ltr">
+                        {order.code}
+                      </span>
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${orderStatusToneClass(order.status)}`}
+                      >
+                        {orderStatusLabel(order.status, locale)}
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-sm font-bold text-navy">
+                      {isAr ? order.titleAr : order.titleEn}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {order.factoryName} · {order.city}
+                      {order.customerName ? ` · ${order.customerName}` : ""}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex justify-between text-xs text-navy">
+                    <span dir="ltr">{order.producedQuantity}/{order.targetQuantity}</span>
+                    <span className="font-bold" dir="ltr">{order.progressPercent}%</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-navy/10">
+                    <div
+                      className="h-full rounded-full bg-lime"
+                      style={{ width: `${order.progressPercent}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  {perms.canViewMoney ? (
+                    <span className="text-xs font-bold text-navy" dir="ltr">
+                      {formatMoneyEgp(order.totalBudget ?? "0.00", locale)}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <Link href={`/admin/orders/${order.id}`}>
+                    <Button variant="primary" size="sm" className="min-h-[40px]">
+                      {isAr ? "فتح وإدارة" : "Manage"}
+                    </Button>
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead className="bg-mist/80 text-xs text-navy/80">
                 <tr>
@@ -314,6 +384,7 @@ export default async function AdminOrdersListPage({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

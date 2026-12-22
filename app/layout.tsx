@@ -4,6 +4,7 @@ import "./globals.css";
 import { getDictionary } from "@/lib/i18n/server";
 import { directionOf } from "@/lib/i18n/config";
 import { env } from "@/lib/env";
+import { PwaRegister } from "@/components/pwa/pwa-register";
 
 const latin = Inter({
   subsets: ["latin"],
@@ -31,12 +32,21 @@ export const metadata: Metadata = {
     apple: "/brand/madar_app_icon.png",
   },
   manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "مدار MADAR",
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#14233A",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({
@@ -50,7 +60,10 @@ export default async function RootLayout({
       dir={directionOf(locale)}
       className={`${latin.variable} ${arabic.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   );
 }

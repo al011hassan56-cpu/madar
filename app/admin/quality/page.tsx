@@ -51,7 +51,24 @@ export default async function QualityAndDeliveryPage() {
             {isAr ? "لا توجد تقارير فحص جودة بعد. افتح أي أوردر لتسجيل تقرير." : "No inspections recorded yet."}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="divide-y divide-navy/10 md:hidden">
+            {inspections.map((q) => (
+              <div key={q.id} className="space-y-1.5 p-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <Link href={`/admin/orders/${q.order.id}`} className="font-mono font-bold text-navy hover:underline" dir="ltr">
+                    {q.order.code}
+                  </Link>
+                  <span className="font-semibold text-navy">{QUALITY_STATUS_LABELS[q.status][locale]}</span>
+                </div>
+                <p className="text-muted-foreground">{q.inspectorName} · {fmtDate(q.inspectionDate)}</p>
+                <p className="font-medium text-navy" dir="ltr">
+                  Insp: {q.inspectedQuantity} / Acc: {q.acceptedQuantity} / Rej: {q.rejectedQuantity}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-xs">
               <thead className="bg-mist/70 text-navy/80">
                 <tr>
@@ -83,6 +100,7 @@ export default async function QualityAndDeliveryPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
@@ -97,7 +115,24 @@ export default async function QualityAndDeliveryPage() {
             {isAr ? "لا توجد عمليات تسليم مسجلة بعد." : "No deliveries recorded yet."}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="divide-y divide-navy/10 md:hidden">
+            {deliveries.map((d) => (
+              <div key={d.id} className="space-y-1.5 p-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <Link href={`/admin/orders/${d.order.id}`} className="font-mono font-bold text-navy hover:underline" dir="ltr">
+                    {d.order.code}
+                  </Link>
+                  <span className="font-semibold text-navy">{DELIVERY_STATUS_LABELS[d.status][locale]}</span>
+                </div>
+                <p className="text-muted-foreground">{d.receiverName} · {d.location} · {fmtDate(d.deliveryDate)}</p>
+                <p className="font-medium text-navy" dir="ltr">
+                  Deliv: {d.deliveredQuantity} / Rem: {d.remainingQuantity}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-xs">
               <thead className="bg-mist/70 text-navy/80">
                 <tr>
@@ -129,6 +164,7 @@ export default async function QualityAndDeliveryPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

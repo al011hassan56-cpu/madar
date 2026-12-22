@@ -202,7 +202,7 @@ export default async function OrderDetailPage({
             )}
           </div>
 
-          <div className="rounded-xl border border-navy/10 bg-white p-6">
+          <div id="participate" className="scroll-mt-20 rounded-xl border border-navy/10 bg-white p-6">
             <h2 className="text-base font-bold text-navy">
               {t.orders.participateTitle}
             </h2>

@@ -24,6 +24,9 @@ export type OrderSummaryDTO = {
   city: string;
   status: OrderStatus;
   targetQuantity: number;
+  producedQuantity: number;
+  remainingQuantity: number;
+  progressPercent: number;
   unitPrice: string;
   totalBudget: string;
   fundedAmount: string;
@@ -34,6 +37,7 @@ export type OrderSummaryDTO = {
   completedStagesCount: number;
   startDate: string | null;
   expectedEndDate: string | null;
+  finalDeliveryDate: string | null;
 };
 
 export type OrderStageDTO = {
@@ -141,6 +145,7 @@ function toOrderSummary(order: {
   city: string;
   status: OrderStatus;
   targetQuantity: number;
+  producedQuantity: number;
   unitPrice: Prisma.Decimal;
   totalBudget: Prisma.Decimal;
   fundedAmount: Prisma.Decimal;
@@ -149,6 +154,7 @@ function toOrderSummary(order: {
   updatedAt: Date;
   startDate: Date | null;
   expectedEndDate: Date | null;
+  finalDeliveryDate: Date | null;
   stages: { status: StageStatus }[];
 }): OrderSummaryDTO {
   const unitPrice = decimalLikeToString(order.unitPrice);
@@ -157,6 +163,11 @@ function toOrderSummary(order: {
   const completedStagesCount = order.stages.filter(
     (s) => s.status === StageStatus.COMPLETED,
   ).length;
+  const remainingQuantity = Math.max(0, order.targetQuantity - order.producedQuantity);
+  const progressPercent =
+    order.targetQuantity > 0
+      ? Math.min(100, Math.floor((order.producedQuantity * 100) / order.targetQuantity))
+      : 0;
 
   return {
     id: order.id,
@@ -169,6 +180,9 @@ function toOrderSummary(order: {
     city: order.city,
     status: order.status,
     targetQuantity: order.targetQuantity,
+    producedQuantity: order.producedQuantity,
+    remainingQuantity,
+    progressPercent,
     unitPrice,
     totalBudget,
     fundedAmount,
@@ -182,6 +196,9 @@ function toOrderSummary(order: {
     startDate: order.startDate ? order.startDate.toISOString() : null,
     expectedEndDate: order.expectedEndDate
       ? order.expectedEndDate.toISOString()
+      : null,
+    finalDeliveryDate: order.finalDeliveryDate
+      ? order.finalDeliveryDate.toISOString()
       : null,
   };
 }
@@ -197,6 +214,7 @@ const ORDER_SUMMARY_SELECT = {
   city: true,
   status: true,
   targetQuantity: true,
+  producedQuantity: true,
   unitPrice: true,
   totalBudget: true,
   fundedAmount: true,
@@ -205,6 +223,7 @@ const ORDER_SUMMARY_SELECT = {
   updatedAt: true,
   startDate: true,
   expectedEndDate: true,
+  finalDeliveryDate: true,
   stages: { select: { status: true } },
 } as const;
 

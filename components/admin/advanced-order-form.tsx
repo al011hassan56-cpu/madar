@@ -359,18 +359,20 @@ export function AdvancedOrderForm({
         </p>
       ) : null}
 
-      <Button type="submit" variant="primary" size="lg" disabled={pending}>
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        <span>
-          {pending
-            ? isAr
-              ? "جاري الحفظ..."
-              : "Saving..."
-            : isAr
-              ? "إنشاء الأوردر وخارطة المراحل"
-              : "Create Order & Roadmap"}
-        </span>
-      </Button>
+      <div className="sticky bottom-16 z-20 rounded-xl border border-navy/10 bg-white/95 p-3 shadow-lg backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <Button type="submit" variant="primary" size="lg" className="min-h-[48px] w-full sm:w-auto" disabled={pending}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>
+            {pending
+              ? isAr
+                ? "جاري الحفظ..."
+                : "Saving..."
+              : isAr
+                ? "إنشاء الأوردر وخارطة المراحل"
+                : "Create Order & Roadmap"}
+          </span>
+        </Button>
+      </div>
     </form>
   );
 }
