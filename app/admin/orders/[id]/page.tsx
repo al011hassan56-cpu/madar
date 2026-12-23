@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Archive, ArrowLeft, ArrowRight, FileText, RotateCcw } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, FileText, ListChecks, RotateCcw } from "lucide-react";
 import { OrderEditForm } from "@/components/admin/order-edit-form";
 import { OrderLifecycleBar } from "@/components/admin/order-lifecycle-bar";
 import {
@@ -41,6 +41,7 @@ import {
   updateStageStatusAction,
 } from "@/server/actions/admin";
 import { toggleArchiveOrderAction } from "@/server/actions/enterprise";
+import { applyTwelveStagePresetAction } from "@/server/actions/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -517,7 +518,22 @@ export default async function AdminOrderDetailPage({
 
       {/* Roadmap Stages */}
       <section className="rounded-xl border border-navy/10 bg-white p-6 print:hidden">
-        <h2 className="text-base font-bold text-navy">{t.admin.stagesTitle}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-bold text-navy">{t.admin.stagesTitle}</h2>
+          {perms.canEdit && order.stages.length < 12 ? (
+            <form action={applyTwelveStagePresetAction}>
+              <input type="hidden" name="orderId" value={order.id} />
+              <Button type="submit" variant="accent" size="sm">
+                <ListChecks className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {isAr
+                    ? "تطبيق 12 مرحلة تصنيع قياسية"
+                    : "Apply 12 Standard Stages"}
+                </span>
+              </Button>
+            </form>
+          ) : null}
+        </div>
         <div className="mt-4 space-y-2.5">
           {order.stages.map((stage) => (
             <div key={stage.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-navy/10 p-3">

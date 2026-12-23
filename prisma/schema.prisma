@@ -145,6 +145,8 @@ model User {
   passwordHash        String
   role                Role                 @default(USER)
   isActive            Boolean              @default(true)
+  assignedFactoryId   String?
+  assignedFactory     Factory?             @relation("FactoryUsers", fields: [assignedFactoryId], references: [id], onDelete: SetNull)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   sessions            Session[]
@@ -156,6 +158,7 @@ model User {
   managedOrders       Order[]              @relation("OrderProductionManager")
   statusChanges       OrderStatusHistory[]
   productionUpdates   ProductionUpdate[]
+  updatedStages       OrderStage[]         @relation("StageUpdater")
   qualityInspections  QualityInspection[]
   recordedDeliveries  Delivery[]
   recordedExpenses    OrderExpense[]
@@ -211,6 +214,7 @@ model Factory {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   orders       Order[]
+  users        User[]   @relation("FactoryUsers")
 
   @@index([city])
   @@map("factories")
@@ -301,7 +305,11 @@ model OrderStage {
   descriptionEn String
   status        StageStatus @default(PENDING)
   plannedDate   DateTime?
+  startedAt     DateTime?
   completedAt   DateTime?
+  notes         String?
+  updatedById   String?
+  updatedBy     User?       @relation("StageUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -329,11 +337,15 @@ model ProductionUpdate {
   id               String   @id @default(cuid())
   orderId          String
   order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  stageId          String?
   producedQuantity Int
   deltaQuantity    Int
   progressPercent  Int
   notes            String?
   delayReason      String?
+  issueDescription String?
+  isPublic         Boolean  @default(true)
+  expectedCompletionDate DateTime?
   recordedById     String?
   recordedBy       User?    @relation(fields: [recordedById], references: [id], onDelete: SetNull)
   recordedAt       DateTime @default(now())
@@ -414,6 +426,7 @@ model OrderDocument {
   data         Bytes
   entityType   String?
   entityId     String?
+  isPublic     Boolean          @default(false)
   uploadedById String?
   uploadedBy   User?            @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime         @default(now())

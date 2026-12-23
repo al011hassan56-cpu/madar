@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, Factory } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
 import {
   StatusBadge,
@@ -34,12 +34,24 @@ export default async function DashboardPage() {
             </h1>
             <p className="mt-1 text-sm text-mist/80">{t.dashboard.subtitle}</p>
           </div>
-          <Link href="/dashboard/attendance">
-            <Button variant="accent" size="sm">
-              <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-              <span>{t.nav.attendance}</span>
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/dashboard/tracking">
+              <Button variant="accent" size="sm">
+                <Factory className="h-4 w-4" aria-hidden="true" />
+                <span>{locale === "ar" ? "متابعة أوردراتي" : "Track My Orders"}</span>
+              </Button>
+            </Link>
+            <Link href="/dashboard/attendance">
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-mist/30 text-mist hover:bg-mist/10"
+              >
+                <CalendarCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{t.nav.attendance}</span>
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -85,21 +97,41 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-navy/10 bg-white p-6">
-              <div>
-                <h2 className="text-base font-bold text-navy">
-                  {t.dashboard.attendanceLinkTitle}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t.dashboard.attendanceLinkBody}
-                </p>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-navy/10 bg-white p-6">
+                <div>
+                  <h2 className="text-base font-bold text-navy">
+                    {locale === "ar" ? "متابعة تصنيع أوردراتي" : "Track Manufacturing Progress"}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {locale === "ar"
+                      ? "تابع المرحلة الحالية، نسبة الإنجاز الحقيقية، الصور، والتنبيهات المباشرة."
+                      : "Follow current stage, actual progress, published photos, and live updates."}
+                  </p>
+                </div>
+                <Link href="/dashboard/tracking">
+                  <Button variant="accent" size="sm">
+                    <span>{locale === "ar" ? "متابعة أوردراتي" : "Track My Orders"}</span>
+                    <ArrowIcon className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </Link>
               </div>
-              <Link href="/dashboard/attendance">
-                <Button variant="outline" size="sm">
-                  <span>{t.nav.attendance}</span>
-                  <ArrowIcon className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </Link>
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-navy/10 bg-white p-6">
+                <div>
+                  <h2 className="text-base font-bold text-navy">
+                    {t.dashboard.attendanceLinkTitle}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t.dashboard.attendanceLinkBody}
+                  </p>
+                </div>
+                <Link href="/dashboard/attendance">
+                  <Button variant="outline" size="sm">
+                    <span>{t.nav.attendance}</span>
+                    <ArrowIcon className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </Link>
+              </div>
             </div>
 
             <div className="overflow-hidden rounded-xl border border-navy/10 bg-white">

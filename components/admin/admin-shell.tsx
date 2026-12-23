@@ -7,6 +7,7 @@ import {
   Factory,
   Globe,
   Landmark,
+  Layers,
   LayoutDashboard,
   LogOut,
   PlusCircle,
@@ -47,12 +48,20 @@ export function AdminShell({
 }) {
   const isAr = locale === "ar";
   const roleLabel = getRoleLabel(user.role, locale);
+  const showFactoryPortal = [
+    "SUPER_ADMIN",
+    "ADMIN",
+    "OPERATIONS_MANAGER",
+    "QUALITY_CONTROL",
+    "FACTORY_MANAGER",
+  ].includes(user.role);
   const items: NavItem[] = [
     { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, visible: permissions.canView },
     { href: "/admin/orders", label: isAr ? "إدارة الأوردرات" : "Orders", icon: ClipboardList, visible: permissions.canView },
     { href: "/admin/participations", label: isAr ? "طلبات المشاركة" : "Participations", icon: Users, visible: permissions.canView },
     { href: "/admin/orders/new", label: isAr ? "إنشاء أوردر" : "New Order", icon: PlusCircle, visible: permissions.canCreate },
     { href: "/admin/production", label: isAr ? "متابعة الإنتاج" : "Production", icon: Factory, visible: permissions.canView },
+    { href: "/admin/factory", label: isAr ? "لوحة المصنع" : "Factory Portal", icon: Layers, visible: showFactoryPortal },
     { href: "/admin/quality", label: isAr ? "الجودة والتسليم" : "QC & Delivery", icon: ShieldCheck, visible: permissions.canView },
     { href: "/admin/finance", label: isAr ? "السجلات المالية" : "Financial Records", icon: Landmark, visible: permissions.canViewMoney },
     { href: "/admin/users", label: isAr ? "المستخدمون والصلاحيات" : "Users & Roles", icon: Users, visible: permissions.canManageUser },
@@ -167,6 +176,7 @@ export function AdminShell({
                 userName={user.name}
                 roleLabel={roleLabel}
                 isCeo={user.role === "SUPER_ADMIN"}
+                showFactoryPortal={showFactoryPortal}
                 permissions={permissions}
                 unreadNotifications={unreadNotifications}
                 locale={locale}

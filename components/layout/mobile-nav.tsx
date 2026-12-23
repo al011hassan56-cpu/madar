@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ClipboardList,
+  Factory,
   HelpCircle,
   Home,
   LayoutDashboard,
@@ -74,6 +75,12 @@ export function MobileMenuDrawer({ locale, labels, user, showAdmin }: Props) {
     { href: "/brand-building", label: labels.brandBuilding, icon: Sparkles, show: true },
     { href: "/faq", label: labels.faq, icon: HelpCircle, show: true },
     { href: "/dashboard", label: labels.dashboard, icon: LayoutDashboard, show: Boolean(user) },
+    {
+      href: "/dashboard/tracking",
+      label: locale === "ar" ? "متابعة أوردراتي" : "Track My Orders",
+      icon: Factory,
+      show: Boolean(user),
+    },
     { href: "/dashboard/attendance", label: labels.attendance, icon: ClipboardList, show: Boolean(user) },
     { href: "/admin", label: labels.admin, icon: ShieldCheck, show: showAdmin },
   ].filter((l) => l.show);

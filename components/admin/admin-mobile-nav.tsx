@@ -10,6 +10,7 @@ import {
   Factory,
   Globe,
   Landmark,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,6 +29,7 @@ type Props = {
   userName: string;
   roleLabel: string;
   isCeo: boolean;
+  showFactoryPortal: boolean;
   permissions: PermissionSet;
   unreadNotifications: number;
   locale: Locale;
@@ -37,6 +39,7 @@ export function AdminMobileNav({
   userName,
   roleLabel,
   isCeo,
+  showFactoryPortal,
   permissions,
   unreadNotifications,
   locale,
@@ -69,6 +72,7 @@ export function AdminMobileNav({
     { href: "/admin/participations", label: isAr ? "طلبات المشاركة" : "Participations", icon: Users, show: permissions.canView },
     { href: "/admin/orders/new", label: isAr ? "إنشاء أوردر جديد" : "New Order", icon: PlusCircle, show: permissions.canCreate },
     { href: "/admin/production", label: isAr ? "متابعة الإنتاج" : "Production", icon: Factory, show: permissions.canView },
+    { href: "/admin/factory", label: isAr ? "لوحة المصنع" : "Factory Portal", icon: Layers, show: showFactoryPortal },
     { href: "/admin/quality", label: isAr ? "الجودة والتسليم" : "QC & Delivery", icon: ShieldCheck, show: permissions.canView },
     { href: "/admin/finance", label: isAr ? "السجلات المالية" : "Financial Records", icon: Landmark, show: permissions.canViewMoney },
     { href: "/admin/users", label: isAr ? "المستخدمون والصلاحيات" : "Users & Roles", icon: Users, show: permissions.canManageUser },

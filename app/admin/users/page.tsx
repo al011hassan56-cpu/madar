@@ -15,6 +15,7 @@ import {
   updateRolePermissionsAction,
   updateUserRoleAction,
 } from "@/server/actions/enterprise";
+import { assignFactoryToUserAction } from "@/server/actions/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export default async function AdminUsersPage() {
     );
   }
 
-  const [users, rolePermPairs] = await Promise.all([
+  const [users, factories, rolePermPairs] = await Promise.all([
     prisma.user.findMany({
       orderBy: { createdAt: "desc" },
       select: {
@@ -53,8 +54,13 @@ export default async function AdminUsersPage() {
         email: true,
         role: true,
         isActive: true,
+        assignedFactoryId: true,
         createdAt: true,
       },
+    }),
+    prisma.factory.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, city: true },
     }),
     Promise.all(
       EDITABLE_MATRIX_ROLES.map(async (r) => ({
@@ -104,21 +110,44 @@ export default async function AdminUsersPage() {
                 </p>
                 <p className="text-muted-foreground" dir="ltr">{u.email}</p>
               </div>
-              <form action={updateUserRoleAction} className="flex flex-wrap items-center gap-2">
-                <input type="hidden" name="userId" value={u.id} />
-                <select name="role" defaultValue={u.role} className="rounded-lg border border-navy/20 bg-white px-2.5 py-1.5 text-xs text-navy">
-                  {ASSIGNABLE_ROLES.map((r) => (
-                    <option key={r} value={r}>{getRoleLabel(r, locale)}</option>
-                  ))}
-                </select>
-                <select name="isActive" defaultValue={u.isActive ? "true" : "false"} className="rounded-lg border border-navy/20 bg-white px-2.5 py-1.5 text-xs text-navy">
-                  <option value="true">{isAr ? "نشط" : "Active"}</option>
-                  <option value="false">{isAr ? "موقوف" : "Disabled"}</option>
-                </select>
-                <Button type="submit" variant="outline" size="sm">
-                  {isAr ? "حفظ" : "Save"}
-                </Button>
-              </form>
+              <div className="flex flex-wrap items-center gap-2">
+                <form action={updateUserRoleAction} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="userId" value={u.id} />
+                  <select name="role" defaultValue={u.role} className="rounded-lg border border-navy/20 bg-white px-2.5 py-1.5 text-xs text-navy">
+                    {ASSIGNABLE_ROLES.map((r) => (
+                      <option key={r} value={r}>{getRoleLabel(r, locale)}</option>
+                    ))}
+                  </select>
+                  <select name="isActive" defaultValue={u.isActive ? "true" : "false"} className="rounded-lg border border-navy/20 bg-white px-2.5 py-1.5 text-xs text-navy">
+                    <option value="true">{isAr ? "نشط" : "Active"}</option>
+                    <option value="false">{isAr ? "موقوف" : "Disabled"}</option>
+                  </select>
+                  <Button type="submit" variant="outline" size="sm">
+                    {isAr ? "حفظ" : "Save"}
+                  </Button>
+                </form>
+                {factories.length > 0 ? (
+                  <form action={assignFactoryToUserAction} className="flex items-center gap-2">
+                    <input type="hidden" name="userId" value={u.id} />
+                    <select
+                      name="assignedFactoryId"
+                      defaultValue={u.assignedFactoryId ?? ""}
+                      aria-label={isAr ? "المصنع المسند" : "Assigned factory"}
+                      className="rounded-lg border border-navy/20 bg-white px-2.5 py-1.5 text-xs text-navy"
+                    >
+                      <option value="">{isAr ? "بدون مصنع محدد" : "No factory"}</option>
+                      {factories.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name} ({f.city})
+                        </option>
+                      ))}
+                    </select>
+                    <Button type="submit" variant="ghost" size="sm">
+                      {isAr ? "ربط المصنع" : "Assign"}
+                    </Button>
+                  </form>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>
