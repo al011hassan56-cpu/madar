@@ -11,19 +11,19 @@ import type { PermissionKey } from "@/lib/permissions";
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, { ar: string; en: string }> = {
   DRAFT: { ar: "مسودة", en: "Draft" },
-  PENDING_REVIEW: { ar: "بانتظار المراجعة", en: "Pending Review" },
+  PENDING_REVIEW: { ar: "قيد المراجعة", en: "Under Review" },
   APPROVED: { ar: "معتمد", en: "Approved" },
   PRODUCTION_PLANNING: { ar: "تخطيط الإنتاج", en: "Production Planning" },
   RAW_MATERIALS_PREPARATION: { ar: "تجهيز الخامات", en: "Raw Materials Preparation" },
   OPEN: { ar: "مفتوح للمشاركة", en: "Open" },
-  IN_PRODUCTION: { ar: "قيد الإنتاج", en: "In Production" },
+  IN_PRODUCTION: { ar: "قيد التنفيذ", en: "In Progress" },
   QUALITY_CHECK: { ar: "فحص الجودة", en: "Quality Check" },
   QUALITY_CONTROL: { ar: "مراقبة الجودة", en: "Quality Control" },
   READY: { ar: "جاهز للتسليم", en: "Ready" },
   READY_FOR_DELIVERY: { ar: "جاهز للتسليم", en: "Ready for Delivery" },
   DELIVERED: { ar: "تم التسليم", en: "Delivered" },
   COMPLETED: { ar: "مكتمل", en: "Completed" },
-  ON_HOLD: { ar: "معلّق مؤقتاً", en: "On Hold" },
+  ON_HOLD: { ar: "متوقف مؤقتاً (Paused)", en: "Paused / On Hold" },
   CANCELLED: { ar: "ملغى", en: "Cancelled" },
 };
 
@@ -61,7 +61,9 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, { ar: string; en: 
 export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, { ar: string; en: string }> = {
   PRODUCT_IMAGE: { ar: "صورة منتج", en: "Product Image" },
   DESIGN_FILE: { ar: "ملف تصميم", en: "Design File" },
-  TECH_PACK: { ar: "ملف Tech Pack", en: "Tech Pack" },
+  TECH_PACK: { ar: "المواصفات الفنية (Tech Pack)", en: "Tech Pack" },
+  QUOTATION: { ar: "عرض سعر", en: "Quotation" },
+  MANUFACTURING_ORDER: { ar: "أمر تصنيع", en: "Manufacturing Order" },
   PRODUCTION_PHOTO: { ar: "صورة إنتاج", en: "Production Photo" },
   QC_ATTACHMENT: { ar: "مرفق جودة", en: "QC Attachment" },
   DELIVERY_DOCUMENT: { ar: "مستند تسليم", en: "Delivery Document" },

@@ -23,10 +23,12 @@ export default async function AdminOrdersListPage({
     q?: string;
     status?: string;
     city?: string;
+    factory?: string;
     category?: string;
     dateFrom?: string;
     dateTo?: string;
     archived?: string;
+    overdue?: string;
     sort?: string;
     page?: string;
   }>;
@@ -44,6 +46,7 @@ export default async function AdminOrdersListPage({
     ? statusParsed.data
     : undefined;
   const archived = sp.archived === "true";
+  const overdue = sp.overdue === "true";
   const sort =
     sp.sort === "oldest" ||
     sp.sort === "code" ||
@@ -58,10 +61,12 @@ export default async function AdminOrdersListPage({
       q: sp.q,
       status,
       city: sp.city,
+      factory: sp.factory,
       category: sp.category,
       dateFrom: sp.dateFrom,
       dateTo: sp.dateTo,
       archived,
+      overdue,
       sort,
       page,
       pageSize: 20,
@@ -73,7 +78,9 @@ export default async function AdminOrdersListPage({
   if (sp.q) exportParams.set("q", sp.q);
   if (status) exportParams.set("status", status);
   if (sp.city) exportParams.set("city", sp.city);
+  if (sp.factory) exportParams.set("factory", sp.factory);
   if (sp.category) exportParams.set("category", sp.category);
+  if (overdue) exportParams.set("overdue", "true");
   if (archived) exportParams.set("archived", "true");
   const exportQs = exportParams.toString();
 
@@ -188,7 +195,19 @@ export default async function AdminOrdersListPage({
             </Button>
           </Link>
         </div>
-        <div className="flex flex-wrap items-center gap-4 text-xs sm:col-span-2 lg:col-span-6">
+        <div className="flex flex-wrap items-center gap-3 text-xs sm:col-span-2 lg:col-span-6">
+          <select
+            name="factory"
+            defaultValue={sp.factory ?? ""}
+            className="rounded-lg border border-navy/20 bg-white px-2.5 py-1.5 text-xs text-navy"
+          >
+            <option value="">{isAr ? "كل المصانع" : "All factories"}</option>
+            {result.factories.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
           <input
             name="category"
             defaultValue={sp.category ?? ""}
@@ -207,6 +226,15 @@ export default async function AdminOrdersListPage({
             defaultValue={sp.dateTo ?? ""}
             className="rounded-lg border border-navy/20 px-2.5 py-1.5 text-xs text-navy"
           />
+          <label className="inline-flex items-center gap-1.5 text-navy">
+            <input
+              type="checkbox"
+              name="overdue"
+              value="true"
+              defaultChecked={overdue}
+            />
+            {isAr ? "المتأخرة فقط" : "Overdue only"}
+          </label>
           <label className="inline-flex items-center gap-1.5 text-navy">
             <input
               type="checkbox"
@@ -256,6 +284,11 @@ export default async function AdminOrdersListPage({
                         {orderStatusLabel(order.status, locale)}
                       </span>
                     </div>
+                    {order.isOverdue ? (
+                      <span className="mt-1 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-900">
+                        {isAr ? "متأخر عن الموعد" : "Overdue"}
+                      </span>
+                    ) : null}
                     <p className="mt-1 truncate text-sm font-bold text-navy">
                       {isAr ? order.titleAr : order.titleEn}
                     </p>
@@ -366,11 +399,18 @@ export default async function AdminOrdersListPage({
                       </td>
                     ) : null}
                     <td className="px-3 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${orderStatusToneClass(order.status)}`}
-                      >
-                        {orderStatusLabel(order.status, locale)}
-                      </span>
+                      <div className="flex flex-col items-start gap-1">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${orderStatusToneClass(order.status)}`}
+                        >
+                          {orderStatusLabel(order.status, locale)}
+                        </span>
+                        {order.isOverdue ? (
+                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-900">
+                            {isAr ? "متأخر" : "Overdue"}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-end">
                       <Link href={`/admin/orders/${order.id}`}>

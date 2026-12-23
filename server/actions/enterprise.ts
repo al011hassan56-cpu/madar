@@ -100,6 +100,7 @@ export async function createAdvancedOrderAction(
     customerType: formData.get("customerType") || "OTHER",
     customerContact: formData.get("customerContact"),
     factoryName: formData.get("factoryName"),
+    suppliers: formData.get("suppliers"),
     city: formData.get("city"),
     factoryContact: formData.get("factoryContact"),
     productCategory: formData.get("productCategory"),
@@ -198,6 +199,7 @@ export async function createAdvancedOrderAction(
           customerId,
           factoryId: factory.id,
           factoryName: d.factoryName,
+          suppliers: d.suppliers ?? null,
           city: d.city,
           status: "DRAFT",
           productCategory: d.productCategory ?? null,
@@ -328,6 +330,7 @@ export async function updateOrderDetailsAction(
     descriptionAr: formData.get("descriptionAr"),
     descriptionEn: formData.get("descriptionEn"),
     factoryName: formData.get("factoryName"),
+    suppliers: formData.get("suppliers"),
     city: formData.get("city"),
     productCategory: formData.get("productCategory"),
     productType: formData.get("productType"),
@@ -387,6 +390,7 @@ export async function updateOrderDetailsAction(
         descriptionAr: d.descriptionAr,
         descriptionEn: d.descriptionEn,
         factoryName: d.factoryName,
+        suppliers: d.suppliers ?? null,
         city: d.city,
         productCategory: d.productCategory ?? null,
         productType: d.productType ?? null,
@@ -599,6 +603,13 @@ export async function recordProductionUpdateAction(
     const order = await prisma.order.findUnique({ where: { id: d.orderId } });
     if (!order) {
       return { ok: false, error: "الأوردر غير موجود" };
+    }
+
+    if (d.producedQuantity > order.targetQuantity && actor.role !== "SUPER_ADMIN") {
+      return {
+        ok: false,
+        error: `لا يمكن تسجيل كمية منتجة (${d.producedQuantity}) تتجاوز الكمية المعتمدة (${order.targetQuantity}).`,
+      };
     }
 
     const progressPercent =
@@ -830,6 +841,9 @@ export async function recordDeliveryAction(
       const cumulative = countNew
         ? alreadyDelivered + d.deliveredQuantity
         : alreadyDelivered;
+      if (countNew && cumulative > order.targetQuantity && actor.role !== "SUPER_ADMIN") {
+        throw new Error(`DELIVERY_EXCEEDS_TARGET:${order.targetQuantity - alreadyDelivered}`);
+      }
       const remaining = Math.max(0, order.targetQuantity - cumulative);
 
       const delivery = await tx.delivery.create({
@@ -897,7 +911,14 @@ export async function recordDeliveryAction(
 
     revalidateAdminPaths(order.id);
     return { ok: true, success: "تم تسجيل عملية التسليم بنجاح." };
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("DELIVERY_EXCEEDS_TARGET:")) {
+      const rem = err.message.split(":")[1] ?? "0";
+      return {
+        ok: false,
+        error: `إجمالي التسليم يتجاوز الكمية المعتمدة. المتبقي المتاح للتسليم: ${rem} وحدة.`,
+      };
+    }
     return { ok: false, error: "تعذر تسجيل عملية التسليم." };
   }
 }

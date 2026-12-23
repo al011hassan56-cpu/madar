@@ -116,6 +116,8 @@ enum DocumentCategory {
   PRODUCT_IMAGE
   DESIGN_FILE
   TECH_PACK
+  QUOTATION
+  MANUFACTURING_ORDER
   PRODUCTION_PHOTO
   QC_ATTACHMENT
   DELIVERY_DOCUMENT
@@ -226,6 +228,7 @@ model Order {
   factoryId             String?
   factory               Factory?             @relation(fields: [factoryId], references: [id], onDelete: SetNull)
   factoryName           String
+  suppliers             String?
   city                  String
   status                OrderStatus          @default(DRAFT)
   productCategory       String?

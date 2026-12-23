@@ -34,7 +34,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  if (doc.category === "FINANCIAL_DOCUMENT") {
+  if (doc.category === "FINANCIAL_DOCUMENT" || doc.category === "QUOTATION") {
     const canViewMoney = await roleHasPermission(user.role, "canViewMoney");
     if (!canViewMoney) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

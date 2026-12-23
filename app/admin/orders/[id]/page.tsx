@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Archive, ArrowLeft, ArrowRight, FileText, RotateCcw } from "lucide-react";
+import { OrderEditForm } from "@/components/admin/order-edit-form";
+import { OrderLifecycleBar } from "@/components/admin/order-lifecycle-bar";
 import {
   CreateStageForm,
   OrderImageManager,
@@ -58,49 +60,59 @@ export default async function AdminOrderDetailPage({
   const perms = await getEffectivePermissions(user.role);
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
 
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: {
-      customer: true,
-      productionManager: { select: { name: true } },
-      stages: { orderBy: { sortOrder: "asc" } },
-      statusHistory: {
-        orderBy: { createdAt: "desc" },
-        include: { changedBy: { select: { name: true } } },
-      },
-      productionUpdates: {
-        orderBy: { recordedAt: "desc" },
-        include: { recordedBy: { select: { name: true } } },
-      },
-      qualityInspections: { orderBy: { inspectionDate: "desc" } },
-      deliveries: { orderBy: { deliveryDate: "desc" } },
-      expenses: perms.canViewMoney
-        ? {
-            orderBy: { expenseDate: "desc" },
-            include: { createdBy: { select: { name: true } } },
-          }
-        : false,
-      documents: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          category: true,
-          fileName: true,
-          mimeType: true,
-          sizeBytes: true,
-          createdAt: true,
+  const [order, orderAuditLogs] = await Promise.all([
+    prisma.order.findUnique({
+      where: { id },
+      include: {
+        customer: true,
+        productionManager: { select: { name: true } },
+        stages: { orderBy: { sortOrder: "asc" } },
+        statusHistory: {
+          orderBy: { createdAt: "desc" },
+          include: { changedBy: { select: { name: true } } },
+        },
+        productionUpdates: {
+          orderBy: { recordedAt: "desc" },
+          include: { recordedBy: { select: { name: true } } },
+        },
+        qualityInspections: { orderBy: { inspectionDate: "desc" } },
+        deliveries: { orderBy: { deliveryDate: "desc" } },
+        expenses: perms.canViewMoney
+          ? {
+              orderBy: { expenseDate: "desc" },
+              include: { createdBy: { select: { name: true } } },
+            }
+          : false,
+        documents: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            category: true,
+            fileName: true,
+            mimeType: true,
+            sizeBytes: true,
+            createdAt: true,
+          },
+        },
+        participations: {
+          orderBy: { createdAt: "desc" },
+          include: { user: { select: { name: true, email: true } } },
+        },
+        attendanceRequests: {
+          orderBy: { createdAt: "desc" },
+          include: { user: { select: { name: true, email: true } } },
         },
       },
-      participations: {
+    }),
+    prisma.activityLog
+      .findMany({
+        where: { entityType: "Order", entityId: id },
         orderBy: { createdAt: "desc" },
-        include: { user: { select: { name: true, email: true } } },
-      },
-      attendanceRequests: {
-        orderBy: { createdAt: "desc" },
-        include: { user: { select: { name: true, email: true } } },
-      },
-    },
-  });
+        take: 30,
+        include: { user: { select: { name: true } } },
+      })
+      .catch(() => []),
+  ]);
 
   if (!order) {
     return (
@@ -131,7 +143,9 @@ export default async function AdminOrderDetailPage({
   );
   const visibleDocs = perms.canViewMoney
     ? order.documents
-    : order.documents.filter((d) => d.category !== "FINANCIAL_DOCUMENT");
+    : order.documents.filter(
+        (d) => d.category !== "FINANCIAL_DOCUMENT" && d.category !== "QUOTATION",
+      );
 
   const fmtDate = (d: Date | null) =>
     d
@@ -228,11 +242,12 @@ export default async function AdminOrderDetailPage({
         </div>
       </div>
 
-      {/* Status Transition + History */}
+      {/* Lifecycle Progress & Status Transition History */}
       <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-4">
         <h2 className="text-base font-bold text-navy">
-          {isAr ? "حالة الأوردر وسجل التغييرات" : "Order Status & Transition History"}
+          {isAr ? "دورة حياة الأوردر وسجل التغييرات" : "Order Lifecycle & Status History"}
         </h2>
+        <OrderLifecycleBar status={order.status} locale={locale} />
         {perms.canChangeStat ? (
           <OrderStatusTransitionForm orderId={order.id} currentStatus={order.status} locale={locale} />
         ) : null}
@@ -258,6 +273,45 @@ export default async function AdminOrderDetailPage({
         ) : null}
       </section>
 
+      {/* Edit Order Form */}
+      {perms.canEdit ? (
+        <OrderEditForm
+          order={{
+            id: order.id,
+            code: order.code,
+            titleAr: order.titleAr,
+            titleEn: order.titleEn,
+            descriptionAr: order.descriptionAr,
+            descriptionEn: order.descriptionEn,
+            factoryName: order.factoryName,
+            suppliers: order.suppliers ?? "",
+            city: order.city,
+            productCategory: order.productCategory ?? "",
+            productType: order.productType ?? "",
+            fabricType: order.fabricType ?? "",
+            fabricComposition: order.fabricComposition ?? "",
+            fabricWeightGsm: order.fabricWeightGsm,
+            fabricColor: order.fabricColor ?? "",
+            productColors: order.productColors ?? "",
+            availableSizes: order.availableSizes ?? "",
+            sizeDistribution: order.sizeDistribution ?? "",
+            manufacturingSpecs: order.manufacturingSpecs ?? "",
+            requiredAccessories: order.requiredAccessories ?? "",
+            additionalNotes: order.additionalNotes ?? "",
+            targetQuantity: order.targetQuantity,
+            minimumQuantity: order.minimumQuantity,
+            unitPrice: decimalLikeToString(order.unitPrice),
+            unitManufacturingCost: decimalLikeToString(order.unitManufacturingCost),
+            estimatedExpenses: decimalLikeToString(order.estimatedExpenses),
+            startDate: order.startDate ? order.startDate.toISOString().slice(0, 10) : "",
+            expectedEndDate: order.expectedEndDate ? order.expectedEndDate.toISOString().slice(0, 10) : "",
+            finalDeliveryDate: order.finalDeliveryDate ? order.finalDeliveryDate.toISOString().slice(0, 10) : "",
+          }}
+          canViewMoney={perms.canViewMoney}
+          locale={locale}
+        />
+      ) : null}
+
       {/* Product Specifications + Model Image */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-3">
@@ -267,6 +321,7 @@ export default async function AdminOrderDetailPage({
           <dl className="grid grid-cols-2 gap-3 text-xs">
             <div><dt className="text-muted-foreground">{isAr ? "الفئة" : "Category"}</dt><dd className="font-semibold text-navy">{order.productCategory ?? "—"}</dd></div>
             <div><dt className="text-muted-foreground">{isAr ? "النوع" : "Type"}</dt><dd className="font-semibold text-navy">{order.productType ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">{isAr ? "الموردون" : "Suppliers"}</dt><dd className="font-semibold text-navy">{order.suppliers ?? "—"}</dd></div>
             <div><dt className="text-muted-foreground">{isAr ? "القماش" : "Fabric"}</dt><dd className="font-semibold text-navy">{order.fabricType ?? "—"}</dd></div>
             <div><dt className="text-muted-foreground">{isAr ? "التركيب" : "Composition"}</dt><dd className="font-semibold text-navy">{order.fabricComposition ?? "—"}</dd></div>
             <div><dt className="text-muted-foreground">GSM</dt><dd className="font-semibold text-navy" dir="ltr">{order.fabricWeightGsm ?? "—"}</dd></div>
@@ -565,6 +620,42 @@ export default async function AdminOrderDetailPage({
           )}
         </section>
       </div>
+
+      {/* Per-Order Audit Log */}
+      <section className="rounded-xl border border-navy/10 bg-white p-6 space-y-3 print:hidden">
+        <h2 className="text-base font-bold text-navy">
+          {isAr ? "سجل التعديلات والعمليات على الأوردر" : "Order Audit & Activity Log"}
+        </h2>
+        {orderAuditLogs.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {isAr ? "لا توجد عمليات مسجلة على هذا الأوردر بعد." : "No audit events recorded for this order yet."}
+          </p>
+        ) : (
+          <ul className="divide-y divide-navy/10 text-xs">
+            {orderAuditLogs.map((log) => (
+              <li key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-navy/10 px-2 py-0.5 font-mono font-semibold text-navy">
+                    {log.action}
+                  </span>
+                  <span className="text-navy font-medium">{log.user?.name ?? "System"}</span>
+                  {log.newValue ? (
+                    <span className="max-w-md truncate font-mono text-[11px] text-muted-foreground" dir="ltr">
+                      {log.newValue}
+                    </span>
+                  ) : null}
+                </div>
+                <span className="text-muted-foreground" dir="ltr">
+                  {new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-GB", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  }).format(log.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

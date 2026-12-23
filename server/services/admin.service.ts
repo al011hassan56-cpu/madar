@@ -189,10 +189,12 @@ export type OrderQueryFilters = {
   q?: string;
   status?: OrderStatus;
   city?: string;
+  factory?: string;
   category?: string;
   dateFrom?: string;
   dateTo?: string;
   archived?: boolean;
+  overdue?: boolean;
   sort?: "newest" | "oldest" | "code" | "qty" | "value";
   page?: number;
   pageSize?: number;
@@ -210,8 +212,18 @@ export async function queryAdminOrders(
 
   if (filters.status) where.status = filters.status;
   if (filters.city) where.city = { contains: filters.city, mode: "insensitive" };
+  if (filters.factory) {
+    where.factoryName = { contains: filters.factory, mode: "insensitive" };
+  }
   if (filters.category) {
     where.productCategory = { contains: filters.category, mode: "insensitive" };
+  }
+  if (filters.overdue) {
+    where.status = { notIn: ["COMPLETED", "CANCELLED", "DELIVERED"] };
+    where.OR = [
+      { finalDeliveryDate: { lt: new Date() } },
+      { AND: [{ finalDeliveryDate: null }, { expectedEndDate: { lt: new Date() } }] },
+    ];
   }
   if (filters.q) {
     const q = filters.q;
@@ -283,12 +295,13 @@ export async function queryAdminOrders(
       },
     }),
     prisma.order.findMany({
-      select: { city: true, productCategory: true },
-      distinct: ["city", "productCategory"],
+      select: { city: true, productCategory: true, factoryName: true },
+      distinct: ["city", "productCategory", "factoryName"],
     }),
   ]);
 
   const cities = Array.from(new Set(facets.map((f) => f.city).filter(Boolean))).sort();
+  const factories = Array.from(new Set(facets.map((f) => f.factoryName).filter(Boolean))).sort();
   const categories = Array.from(
     new Set(
       facets
@@ -297,12 +310,15 @@ export async function queryAdminOrders(
     ),
   ).sort();
 
+  const nowMs = Date.now();
+
   return {
     total,
     page,
     pageSize,
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
     cities,
+    factories,
     categories,
     orders: rows.map((r) => ({
       id: r.id,
@@ -342,6 +358,9 @@ export async function queryAdminOrders(
         ? r.finalDeliveryDate.toISOString()
         : null,
       isArchived: r.isArchived,
+      isOverdue:
+        !["COMPLETED", "CANCELLED", "DELIVERED"].includes(r.status) &&
+        Boolean((r.finalDeliveryDate ?? r.expectedEndDate)?.getTime() && (r.finalDeliveryDate ?? r.expectedEndDate)!.getTime() < nowMs),
       imageUrl: r.imageMime
         ? `/api/orders/${r.id}/image?v=${r.updatedAt.getTime()}`
         : null,

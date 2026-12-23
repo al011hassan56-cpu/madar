@@ -146,6 +146,12 @@ export function AdvancedOrderForm({
             <input id="adv-fac-contact" name="factoryContact" className={inputCls} />
           </div>
           <div className="space-y-1.5">
+            <label htmlFor="adv-suppliers" className={labelCls}>
+              {isAr ? "الموردون (Suppliers)" : "Suppliers"}
+            </label>
+            <input id="adv-suppliers" name="suppliers" placeholder={isAr ? "مورّدو الخامات والإكسسوارات" : "Material & accessory suppliers"} className={inputCls} />
+          </div>
+          <div className="space-y-1.5">
             <label htmlFor="adv-category" className={labelCls}>
               {isAr ? "فئة المنتج" : "Product Category"}
             </label>
