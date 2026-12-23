@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   Activity,
   Bell,
+  BookOpenText,
   ClipboardList,
   Factory,
   Globe,
@@ -55,6 +56,12 @@ export function AdminShell({
     { href: "/admin/quality", label: isAr ? "الجودة والتسليم" : "QC & Delivery", icon: ShieldCheck, visible: permissions.canView },
     { href: "/admin/finance", label: isAr ? "السجلات المالية" : "Financial Records", icon: Landmark, visible: permissions.canViewMoney },
     { href: "/admin/users", label: isAr ? "المستخدمون والصلاحيات" : "Users & Roles", icon: Users, visible: permissions.canManageUser },
+    {
+      href: "/admin/terminology",
+      label: isAr ? "مساعد المصطلحات (CEO)" : "Terminology Assistant",
+      icon: BookOpenText,
+      visible: user.role === "SUPER_ADMIN",
+    },
     {
       href: "/admin/activity",
       label: isAr ? "الإشعارات والسجل" : "Activity & Alerts",
@@ -159,6 +166,7 @@ export function AdminShell({
               <AdminMobileNav
                 userName={user.name}
                 roleLabel={roleLabel}
+                isCeo={user.role === "SUPER_ADMIN"}
                 permissions={permissions}
                 unreadNotifications={unreadNotifications}
                 locale={locale}

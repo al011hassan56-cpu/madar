@@ -63,6 +63,7 @@ export default async function NewAdminOrderPage() {
         suggestedCode={suggestedCode}
         managers={managers}
         locale={locale}
+        isCeo={user.role === "SUPER_ADMIN"}
       />
     </div>
   );

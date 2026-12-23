@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  BookOpenText,
   ClipboardList,
   Factory,
   Globe,
@@ -26,6 +27,7 @@ import { logoutAction } from "@/server/actions/auth";
 type Props = {
   userName: string;
   roleLabel: string;
+  isCeo: boolean;
   permissions: PermissionSet;
   unreadNotifications: number;
   locale: Locale;
@@ -34,6 +36,7 @@ type Props = {
 export function AdminMobileNav({
   userName,
   roleLabel,
+  isCeo,
   permissions,
   unreadNotifications,
   locale,
@@ -69,6 +72,7 @@ export function AdminMobileNav({
     { href: "/admin/quality", label: isAr ? "الجودة والتسليم" : "QC & Delivery", icon: ShieldCheck, show: permissions.canView },
     { href: "/admin/finance", label: isAr ? "السجلات المالية" : "Financial Records", icon: Landmark, show: permissions.canViewMoney },
     { href: "/admin/users", label: isAr ? "المستخدمون والصلاحيات" : "Users & Roles", icon: Users, show: permissions.canManageUser },
+    { href: "/admin/terminology", label: isAr ? "مساعد المصطلحات (CEO)" : "Terminology Assistant", icon: BookOpenText, show: isCeo },
     { href: "/admin/activity", label: isAr ? "الإشعارات والسجل" : "Activity & Alerts", icon: Activity, badge: unreadNotifications, show: permissions.canView },
   ].filter((i) => i.show);
 

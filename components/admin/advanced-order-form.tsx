@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Calculator, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { TerminologyInlineTray } from "@/components/admin/terminology-inline-tray";
 import { Button } from "@/components/ui/button";
 import { CUSTOMER_TYPE_LABELS } from "@/lib/admin-labels";
 import type { Locale } from "@/lib/i18n/config";
@@ -34,10 +35,12 @@ export function AdvancedOrderForm({
   suggestedCode,
   managers,
   locale,
+  isCeo = false,
 }: {
   suggestedCode: string;
   managers: { id: string; name: string }[];
   locale: Locale;
+  isCeo?: boolean;
 }) {
   const isAr = locale === "ar";
   const [state, action, pending] = useActionState(
@@ -48,6 +51,8 @@ export function AdvancedOrderForm({
   const [sellStr, setSellStr] = useState("0.00");
   const [costStr, setCostStr] = useState("0.00");
   const [expStr, setExpStr] = useState("0.00");
+  const [descAr, setDescAr] = useState("");
+  const [descEn, setDescEn] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -169,13 +174,54 @@ export function AdvancedOrderForm({
             <label htmlFor="adv-desc-ar" className={labelCls}>
               {isAr ? "الوصف بالعربية *" : "Description (AR) *"}
             </label>
-            <textarea id="adv-desc-ar" name="descriptionAr" rows={2} required className={inputCls} />
+            <textarea
+              id="adv-desc-ar"
+              name="descriptionAr"
+              rows={2}
+              required
+              value={descAr}
+              onChange={(e) => setDescAr(e.target.value)}
+              className={inputCls}
+            />
+            {isCeo ? (
+              <TerminologyInlineTray
+                text={descAr}
+                locale="ar"
+                onInsert={(term) =>
+                  setDescAr((prev) =>
+                    prev.trim().length === 0
+                      ? `${term.termAr} (${term.termEn})`
+                      : `${prev} ${term.termAr} (${term.termEn})`,
+                  )
+                }
+              />
+            ) : null}
           </div>
           <div className="space-y-1.5">
             <label htmlFor="adv-desc-en" className={labelCls}>
               {isAr ? "الوصف بالإنجليزية *" : "Description (EN) *"}
             </label>
-            <textarea id="adv-desc-en" name="descriptionEn" rows={2} required className={inputCls} dir="ltr" />
+            <textarea
+              id="adv-desc-en"
+              name="descriptionEn"
+              rows={2}
+              required
+              dir="ltr"
+              value={descEn}
+              onChange={(e) => setDescEn(e.target.value)}
+              className={inputCls}
+            />
+            {isCeo ? (
+              <TerminologyInlineTray
+                text={descEn}
+                locale="en"
+                onInsert={(term) =>
+                  setDescEn((prev) =>
+                    prev.trim().length === 0 ? term.termEn : `${prev} ${term.termEn}`,
+                  )
+                }
+              />
+            ) : null}
           </div>
         </div>
       </section>

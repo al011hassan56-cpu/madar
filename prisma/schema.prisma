@@ -160,6 +160,7 @@ model User {
   uploadedDocuments   OrderDocument[]
   notifications       Notification[]
   activityLogs        ActivityLog[]
+  terminologyFavorites TerminologyFavorite[]
 
   @@index([role, isActive])
   @@map("users")
@@ -576,4 +577,16 @@ model FaqItem {
 
   @@index([isPublished, sortOrder])
   @@map("faq_items")
+}
+
+model TerminologyFavorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  termId    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, termId])
+  @@index([userId])
+  @@map("terminology_favorites")
 }
