@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   Activity,
+  BarChart3,
   Bell,
   BookOpenText,
   ClipboardList,
@@ -57,6 +58,12 @@ export function AdminShell({
   ].includes(user.role);
   const items: NavItem[] = [
     { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, visible: permissions.canView },
+    {
+      href: "/admin/bi",
+      label: isAr ? "تحليلات CEO (BI)" : "CEO BI Analytics",
+      icon: BarChart3,
+      visible: user.role === "SUPER_ADMIN",
+    },
     { href: "/admin/orders", label: isAr ? "إدارة الأوردرات" : "Orders", icon: ClipboardList, visible: permissions.canView },
     { href: "/admin/participations", label: isAr ? "طلبات المشاركة" : "Participations", icon: Users, visible: permissions.canView },
     { href: "/admin/orders/new", label: isAr ? "إنشاء أوردر" : "New Order", icon: PlusCircle, visible: permissions.canCreate },

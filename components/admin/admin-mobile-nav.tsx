@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  BarChart3,
   BookOpenText,
   ClipboardList,
   Factory,
@@ -68,6 +69,7 @@ export function AdminMobileNav({
 
   const drawerItems = [
     { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, show: permissions.canView },
+    { href: "/admin/bi", label: isAr ? "تحليلات CEO (BI)" : "CEO BI Analytics", icon: BarChart3, show: isCeo },
     { href: "/admin/orders", label: isAr ? "إدارة الأوردرات" : "Orders", icon: ClipboardList, show: permissions.canView },
     { href: "/admin/participations", label: isAr ? "طلبات المشاركة" : "Participations", icon: Users, show: permissions.canView },
     { href: "/admin/orders/new", label: isAr ? "إنشاء أوردر جديد" : "New Order", icon: PlusCircle, show: permissions.canCreate },
