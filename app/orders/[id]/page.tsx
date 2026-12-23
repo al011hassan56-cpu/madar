@@ -196,7 +196,7 @@ export default async function OrderDetailPage({
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-3">
+      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-10 pb-24 sm:px-6 md:pb-10 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="mb-5">
             <h2 className="text-xl font-bold text-navy">
@@ -210,7 +210,7 @@ export default async function OrderDetailPage({
         </div>
 
         <aside className="space-y-6">
-          <div className="rounded-xl border border-navy/10 bg-white p-6">
+          <div id="attendance" className="scroll-mt-20 rounded-xl border border-navy/10 bg-white p-6">
             <h2 className="text-base font-bold text-navy">
               {t.orders.attendanceTitle}
             </h2>
@@ -222,8 +222,11 @@ export default async function OrderDetailPage({
             ) : (
               <div className="space-y-3 rounded-lg bg-mist p-4 text-xs text-navy/80">
                 <p>{t.orders.loginToInteract}</p>
-                <Link href="/auth/login" className="block">
-                  <Button variant="accent" size="sm" className="w-full">
+                <Link
+                  href={`/auth/login?next=${encodeURIComponent(`/orders/${order.id}#attendance`)}`}
+                  className="block"
+                >
+                  <Button variant="accent" size="sm" className="min-h-[44px] w-full">
                     {t.orders.attendanceBtn}
                   </Button>
                 </Link>
@@ -257,6 +260,27 @@ export default async function OrderDetailPage({
           </div>
         </aside>
       </section>
+
+      {/* Sticky Mobile Action Bar (above MobileBottomNav) */}
+      <div className="fixed inset-x-0 bottom-16 z-30 border-t border-navy/10 bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur md:hidden print:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 text-xs">
+            <p className="font-bold text-navy" dir="ltr">
+              {formatMoneyEgp(order.unitPrice, locale)}
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {locale === "ar"
+                ? `المتاح: ${availableQuantity.toLocaleString("en-US")} قطعة`
+                : `Available: ${availableQuantity.toLocaleString("en-US")}`}
+            </p>
+          </div>
+          <a href="#participate" className="shrink-0">
+            <Button variant="accent" size="sm" className="min-h-[42px] px-4 font-bold">
+              {locale === "ar" ? "طلب المشاركة" : "Participate"}
+            </Button>
+          </a>
+        </div>
+      </div>
     </PageShell>
   );
 }

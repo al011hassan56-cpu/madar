@@ -10,6 +10,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sanitizeNextPath } from "@/lib/safe-redirect";
 import { loginSchema, registerSchema } from "@/lib/validation";
 
 export type AuthActionState = {
@@ -33,7 +34,8 @@ export async function loginAction(
     };
   }
 
-  let destination = "/dashboard";
+  const nextTarget = sanitizeNextPath(formData.get("next"));
+  let destination = nextTarget ?? "/dashboard";
 
   try {
     const user = await prisma.user.findFirst({
@@ -59,7 +61,7 @@ export async function loginAction(
     }
 
     await createSession(user.id);
-    if (isAdminRole(user.role)) {
+    if (!nextTarget && isAdminRole(user.role)) {
       destination = "/admin";
     }
   } catch {
@@ -123,8 +125,9 @@ export async function registerAction(
     };
   }
 
+  const nextTarget = sanitizeNextPath(formData.get("next"));
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  redirect(nextTarget ?? "/dashboard");
 }
 
 export async function logoutAction(): Promise<void> {

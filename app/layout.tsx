@@ -28,8 +28,11 @@ export const metadata: Metadata = {
   description: "منصة تشغيل الإنتاج والمشاركة في الأوردرات - مدار BY TEXLINK",
   applicationName: "مدار MADAR",
   icons: {
-    icon: "/brand/madar_app_icon.png",
-    apple: "/brand/madar_app_icon.png",
+    icon: [
+      { url: "/brand/madar_app_icon_192.png", sizes: "192x192", type: "image/png" },
+      { url: "/brand/madar_app_icon_512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/brand/madar_app_icon_192.png",
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: {

@@ -216,7 +216,10 @@ export function ParticipationModal({
               ? "سجّل الدخول لإرسال طلب مشاركة ومتابعة حالته والتواصل عبر واتساب."
               : "Sign in to submit a participation request and continue via WhatsApp."}
           </p>
-          <Link href="/auth/login" className="block">
+          <Link
+            href={`/auth/login?next=${encodeURIComponent(`/orders/${order.id}#participate`)}`}
+            className="block"
+          >
             <Button variant="primary" size="md" className="min-h-[44px] w-full">
               {isAr ? "تسجيل الدخول للمشاركة" : "Sign in to Participate"}
             </Button>

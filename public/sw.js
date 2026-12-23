@@ -1,8 +1,9 @@
-const CACHE_NAME = "madar-static-v1";
+const CACHE_NAME = "madar-static-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE_URLS = [
   OFFLINE_URL,
-  "/brand/madar_app_icon.png",
+  "/brand/madar_app_icon_192.png",
+  "/brand/madar_app_icon_512.png",
   "/brand/madar_logo_primary.png",
   "/brand/madar_logo_dark.png",
 ];
@@ -39,6 +40,23 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || typeof data !== "object") return;
+  if (data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  } else if (data.type === "CLEAR_USER_CACHE") {
+    // Only clear any runtime entries outside the static precache.
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key)),
+      ),
+    );
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -46,7 +64,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache private, authenticated, admin, dashboard, or API routes.
+  // Strictly bypass private, authenticated, admin, dashboard, auth, and API routes.
   if (isPrivatePath(url.pathname)) {
     return;
   }
@@ -62,7 +80,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache static Next.js assets & brand imagery only.
+  // Cache static Next.js build assets & public brand imagery only.
   const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/brand/");
