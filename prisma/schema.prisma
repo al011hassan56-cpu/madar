@@ -166,6 +166,7 @@ model User {
   notifications       Notification[]
   activityLogs        ActivityLog[]
   terminologyFavorites TerminologyFavorite[]
+  aiOrderDrafts       AiOrderDraft[]
 
   @@index([role, isActive])
   @@map("users")
@@ -285,6 +286,7 @@ model Order {
   deliveries            Delivery[]
   expenses              OrderExpense[]
   documents             OrderDocument[]
+  aiOrderDraft          AiOrderDraft?
 
   @@index([status, isArchived, createdAt])
   @@index([city])
@@ -605,4 +607,47 @@ model TerminologyFavorite {
   @@unique([userId, termId])
   @@index([userId])
   @@map("terminology_favorites")
+}
+
+enum AiIntakeStatus {
+  ANALYZED
+  NEEDS_REVIEW
+  INCOMPLETE
+  GENERATED
+  REJECTED
+}
+
+model AiOrderDraft {
+  id               String         @id @default(cuid())
+  status           AiIntakeStatus @default(NEEDS_REVIEW)
+  engineMode       String
+  promptNote       String?
+  extractedJson    String
+  warningsJson     String?
+  generatedOrderId String?        @unique
+  generatedOrder   Order?         @relation(fields: [generatedOrderId], references: [id], onDelete: SetNull)
+  createdById      String
+  createdBy        User           @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  files            AiDraftFile[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdById])
+  @@map("ai_order_drafts")
+}
+
+model AiDraftFile {
+  id            String       @id @default(cuid())
+  draftId       String
+  draft         AiOrderDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  extractedText String?
+  data          Bytes
+  createdAt     DateTime     @default(now())
+
+  @@index([draftId])
+  @@map("ai_draft_files")
 }
