@@ -99,7 +99,8 @@ const CODE39_MAP: Record<string, string> = {
  * for the Digital Order Passport.
  */
 export function buildPassportBarcodeSvg(code: string): string {
-  const safe = `*${code.toUpperCase().replace(/[^0-9A-Z\-. ]/g, "-")}*`;
+  const cleanLabel = code.toUpperCase().replace(/[^0-9A-Z\-._ ]/g, "");
+  const safe = `*${cleanLabel.replace(/[^0-9A-Z\-. ]/g, "-")}*`;
   const narrow = 2;
   const wide = 5;
   const height = 42;
@@ -118,5 +119,5 @@ export function buildPassportBarcodeSvg(code: string): string {
     x += narrow;
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + 4} ${height}" class="h-10 w-auto max-w-full" role="img" aria-label="Order barcode ${code}">${rects.join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + 4} ${height}" class="h-10 w-auto max-w-full" role="img" aria-label="Order barcode ${cleanLabel}">${rects.join("")}</svg>`;
 }

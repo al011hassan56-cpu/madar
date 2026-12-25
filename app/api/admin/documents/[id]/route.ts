@@ -22,6 +22,7 @@ export async function GET(
   const doc = await prisma.orderDocument.findUnique({
     where: { id },
     select: {
+      orderId: true,
       fileName: true,
       mimeType: true,
       sizeBytes: true,
@@ -32,6 +33,27 @@ export async function GET(
 
   if (!doc) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  // SEC-01 fix: prevent FACTORY_MANAGER from reading other factories' documents.
+  if (user.role === "FACTORY_MANAGER") {
+    const [u, o] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: user.id },
+        select: { assignedFactoryId: true },
+      }),
+      prisma.order.findUnique({
+        where: { id: doc.orderId },
+        select: { factoryId: true, productionManagerId: true },
+      }),
+    ]);
+    const assigned =
+      o &&
+      (o.productionManagerId === user.id ||
+        Boolean(u?.assignedFactoryId && o.factoryId === u.assignedFactoryId));
+    if (!assigned) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
   }
 
   if (doc.category === "FINANCIAL_DOCUMENT" || doc.category === "QUOTATION") {

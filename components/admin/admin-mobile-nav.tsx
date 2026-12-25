@@ -16,6 +16,7 @@ import {
   Layers,
   LayoutDashboard,
   LayoutGrid,
+  Lock,
   LogOut,
   Menu,
   Network,
@@ -91,6 +92,7 @@ export function AdminMobileNav({
     { href: "/admin/finance", label: isAr ? "السجلات المالية" : "Financial Records", icon: Landmark, show: permissions.canViewMoney },
     { href: "/admin/users", label: isAr ? "المستخدمون والصلاحيات" : "Users & Roles", icon: Users, show: permissions.canManageUser },
     { href: "/admin/terminology", label: isAr ? "مساعد المصطلحات (CEO)" : "Terminology Assistant", icon: BookOpenText, show: isCeo },
+    { href: "/admin/security", label: isAr ? "الأمان وصحة النظام" : "Security & Health", icon: Lock, show: isCeo },
     { href: "/admin/activity", label: isAr ? "الإشعارات والسجل" : "Activity & Alerts", icon: Activity, badge: unreadNotifications, show: permissions.canView },
   ].filter((i) => i.show);
 

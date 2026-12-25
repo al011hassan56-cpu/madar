@@ -11,7 +11,9 @@ import {
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sanitizeNextPath } from "@/lib/safe-redirect";
+import { checkRateLimit, getRequestIp } from "@/lib/security/rate-limit";
 import { loginSchema, registerSchema } from "@/lib/validation";
+import { logActivity } from "@/server/services/audit.service";
 
 export type AuthActionState = {
   ok: boolean;
@@ -31,6 +33,26 @@ export async function loginAction(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة",
+    };
+  }
+
+  const ip = await getRequestIp();
+  const rl = checkRateLimit(
+    `login:${ip}:${parsed.data.email.toLowerCase()}`,
+    8,
+    15 * 60 * 1000,
+  );
+  if (!rl.allowed) {
+    await logActivity({
+      userId: null,
+      action: "AUTH_RATE_LIMITED",
+      entityType: "Auth",
+      entityId: ip,
+      newValue: { endpoint: "login", retryAfterSec: rl.retryAfterSec },
+    });
+    return {
+      ok: false,
+      error: `تم تجاوز عدد المحاولات المسموحة. يرجى الانتظار ${rl.retryAfterSec} ثانية.`,
     };
   }
 
@@ -54,6 +76,13 @@ export async function loginAction(
     });
 
     if (!user || !user.isActive || !verifyPassword(parsed.data.password, user.passwordHash)) {
+      await logActivity({
+        userId: user?.id ?? null,
+        action: "AUTH_LOGIN_FAILED",
+        entityType: "Auth",
+        entityId: ip,
+        newValue: { reason: user ? (user.isActive ? "bad_password" : "disabled") : "not_found" },
+      });
       return {
         ok: false,
         error: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
@@ -90,6 +119,15 @@ export async function registerAction(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة",
+    };
+  }
+
+  const ip = await getRequestIp();
+  const rl = checkRateLimit(`register:${ip}`, 5, 60 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      error: "تم تجاوز الحد المسموح لإنشاء الحسابات مؤقتاً. حاول لاحقاً.",
     };
   }
 

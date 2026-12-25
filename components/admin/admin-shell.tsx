@@ -13,6 +13,7 @@ import {
   Layers,
   LayoutDashboard,
   LayoutGrid,
+  Lock,
   LogOut,
   Network,
   PlusCircle,
@@ -88,6 +89,12 @@ export function AdminShell({
       href: "/admin/terminology",
       label: isAr ? "مساعد المصطلحات (CEO)" : "Terminology Assistant",
       icon: BookOpenText,
+      visible: user.role === "SUPER_ADMIN",
+    },
+    {
+      href: "/admin/security",
+      label: isAr ? "الأمان وصحة النظام" : "Security & Health",
+      icon: Lock,
       visible: user.role === "SUPER_ADMIN",
     },
     {

@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, getRequestIp } from "@/lib/security/rate-limit";
 import { createNotification, logActivity } from "@/server/services/audit.service";
 
 export type PublicRequestState = {
@@ -57,6 +58,15 @@ export async function submitPublicManufacturingRequestAction(
   _prev: PublicRequestState,
   formData: FormData,
 ): Promise<PublicRequestState> {
+  const ip = await getRequestIp();
+  const rl = checkRateLimit(`public-inquiry:${ip}`, 5, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      error: "تم إرسال عدة طلبات خلال وقت قصير. يرجى الانتظار قليلاً قبل إعادة المحاولة.",
+    };
+  }
+
   const user = await getCurrentUser();
   const parsed = publicInquirySchema.safeParse({
     customerName: formData.get("customerName"),
