@@ -21,6 +21,7 @@ import {
   Network,
   PlusCircle,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Users,
   X,
@@ -75,6 +76,7 @@ export function AdminMobileNav({
   const drawerItems = [
     { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, show: permissions.canView },
     { href: "/admin/control-center", label: isAr ? "Control Center" : "Control Center", icon: LayoutGrid, show: permissions.canView },
+    { href: "/admin/control-room", label: isAr ? "ORDER CONTROL CENTER" : "ORDER CONTROL CENTER", icon: SlidersHorizontal, show: permissions.canView },
     { href: "/admin/ecosystem", label: isAr ? "منظومة MADAR" : "Ecosystem Hub", icon: Network, show: permissions.canView },
     { href: "/admin/trade", label: isAr ? "MADAR Trade" : "MADAR Trade", icon: Briefcase, show: permissions.canView },
     { href: "/admin/production/factories", label: isAr ? "المصانع والورش" : "Factories Network", icon: Building2, show: permissions.canView },

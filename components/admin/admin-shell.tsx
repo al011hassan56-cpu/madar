@@ -17,6 +17,7 @@ import {
   Network,
   PlusCircle,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -64,6 +65,7 @@ export function AdminShell({
   const items: NavItem[] = [
     { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, visible: permissions.canView },
     { href: "/admin/control-center", label: isAr ? "Control Center" : "Control Center", icon: LayoutGrid, visible: permissions.canView },
+    { href: "/admin/control-room", label: isAr ? "ORDER CONTROL CENTER" : "ORDER CONTROL CENTER", icon: SlidersHorizontal, visible: permissions.canView },
     { href: "/admin/ecosystem", label: isAr ? "منظومة MADAR" : "Ecosystem Hub", icon: Network, visible: permissions.canView },
     { href: "/admin/trade", label: isAr ? "MADAR Trade" : "MADAR Trade", icon: Briefcase, visible: permissions.canView },
     { href: "/admin/production/factories", label: isAr ? "المصانع والورش" : "Factories Network", icon: Building2, visible: permissions.canView },

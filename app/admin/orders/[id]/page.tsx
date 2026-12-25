@@ -193,6 +193,11 @@ export default async function AdminOrderDetailPage({
           </div>
 
           <div className="flex flex-wrap gap-2 print:hidden">
+            <Link href={`/admin/control-room/${order.id}`}>
+              <Button type="button" variant="accent" size="sm" className="font-bold">
+                {isAr ? "غرفة القيادة (Control Room)" : "Control Room"}
+              </Button>
+            </Link>
             <PrintReportButton label={isAr ? "طباعة التقرير" : "Print Report"} />
             {perms.canDelete ? (
               <form action={toggleArchiveOrderAction}>

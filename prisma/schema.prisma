@@ -223,6 +223,11 @@ model User {
   inspectorProfile    InspectorProfile?
   qaasRequests        QaasInspectionRequest[] @relation("QaasRequester")
   specVersions        ProductSpecVersion[]    @relation("SpecVersionAuthor")
+  workLogs            OrderWorkLog[]          @relation("WorkLogEmployee")
+  requestedDecisions  OrderDecisionRequest[]  @relation("DecisionRequester")
+  decidedDecisions    OrderDecisionRequest[]  @relation("DecisionDecider")
+  supportTickets      OrderSupportTicket[]    @relation("TicketAuthor")
+  repliedTickets      OrderSupportTicket[]    @relation("TicketReplier")
 
   @@index([role, isActive])
   @@map("users")
@@ -367,6 +372,9 @@ model Order {
   tradeInquiry          TradeInquiry?
   productionAssignments ProductionAssignment[]
   paymentLedger         OrderPaymentLedger[]
+  workLogs              OrderWorkLog[]
+  decisionRequests      OrderDecisionRequest[]
+  supportTickets        OrderSupportTicket[]
 
   @@index([status, isArchived, createdAt])
   @@index([city])
@@ -1287,4 +1295,116 @@ model WholesaleContract {
 
   @@index([status])
   @@map("wholesale_contracts")
+}
+
+// ============================================================================
+// MADAR ORDER CONTROL ROOM (Additive Client Transparency Extension)
+// ============================================================================
+
+enum WorkLogActivityType {
+  FACTORY_SOURCING
+  FACTORY_EVALUATION
+  SUPPLIER_COORDINATION
+  PRICE_NEGOTIATION
+  MATERIAL_PROCUREMENT
+  PRODUCTION_MANAGEMENT
+  QUALITY_MONITORING
+  PROBLEM_RESOLUTION
+  DELIVERY_COORDINATION
+}
+
+enum WorkLogStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum DecisionType {
+  MATERIAL_REPLACEMENT
+  FABRIC_CHANGE
+  COLOR_CHANGE
+  SIZE_CHANGE
+  QUANTITY_CHANGE
+  SAMPLE_APPROVAL
+  PRICE_CHANGE
+  SCHEDULE_CHANGE
+  EXTRA_EXPENSE
+}
+
+enum DecisionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CLARIFICATION_REQUESTED
+}
+
+enum SupportTicketStatus {
+  OPEN
+  PENDING_RESPONSE
+  ESCALATED
+  RESOLVED
+}
+
+model OrderWorkLog {
+  id           String              @id @default(cuid())
+  orderId      String
+  order        Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  activityType WorkLogActivityType
+  title        String
+  description  String
+  status       WorkLogStatus       @default(COMPLETED)
+  evidenceNote String?
+  isPublic     Boolean             @default(true)
+  employeeId   String?
+  employee     User?               @relation("WorkLogEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([orderId, isPublic, createdAt])
+  @@map("order_work_logs")
+}
+
+model OrderDecisionRequest {
+  id             String         @id @default(cuid())
+  orderId        String
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type           DecisionType
+  title          String
+  description    String
+  previousSpec   String?
+  proposedSpec   String?
+  costImpactEgp  Decimal?       @db.Decimal(18, 2)
+  status         DecisionStatus @default(PENDING)
+  clientNote     String?
+  requestedById  String?
+  requestedBy    User?          @relation("DecisionRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  decidedById    String?
+  decidedBy      User?          @relation("DecisionDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt      DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([orderId, status])
+  @@map("order_decision_requests")
+}
+
+model OrderSupportTicket {
+  id          String              @id @default(cuid())
+  orderId     String
+  order       Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  subject     String
+  message     String
+  priority    String              @default("NORMAL") // NORMAL | HIGH | URGENT
+  status      SupportTicketStatus @default(OPEN)
+  authorId    String?
+  author      User?               @relation("TicketAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  replyText   String?
+  repliedById String?
+  repliedBy   User?               @relation("TicketReplier", fields: [repliedById], references: [id], onDelete: SetNull)
+  repliedAt   DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([orderId, status])
+  @@map("order_support_tickets")
 }

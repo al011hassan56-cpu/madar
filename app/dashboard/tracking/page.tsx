@@ -248,6 +248,15 @@ export default async function CustomerOrderTrackingPage() {
                       <p className="text-xs text-muted-foreground">
                         {order.factoryName} · {order.city}
                       </p>
+                      <div className="pt-1">
+                        <Link href={`/dashboard/orders/${order.id}/control-room`}>
+                          <Button variant="accent" size="sm" className="font-bold">
+                            {isAr
+                              ? "فتح غرفة قيادة الأوردر"
+                              : "Open Order Control Room"}
+                          </Button>
+                        </Link>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-3 text-xs">
