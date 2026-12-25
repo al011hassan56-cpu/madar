@@ -97,6 +97,21 @@ export default async function DashboardPage() {
               </div>
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Link href="/dashboard/approvals" className="rounded-xl border border-navy/10 bg-white p-4 text-xs font-bold text-navy hover:border-navy/30">
+                {locale === "ar" ? "مركز الموافقات والقرارات ←" : "Approvals Center →"}
+              </Link>
+              <Link href="/dashboard/documents" className="rounded-xl border border-navy/10 bg-white p-4 text-xs font-bold text-navy hover:border-navy/30">
+                {locale === "ar" ? "مستنداتي وصور الإنتاج ←" : "My Documents →"}
+              </Link>
+              <Link href="/dashboard/notifications" className="rounded-xl border border-navy/10 bg-white p-4 text-xs font-bold text-navy hover:border-navy/30">
+                {locale === "ar" ? "مركز الإشعارات ←" : "Notifications →"}
+              </Link>
+              <Link href="/request-manufacturing" className="rounded-xl border border-lime bg-lime/20 p-4 text-xs font-bold text-navy hover:bg-lime/30">
+                {locale === "ar" ? "طلب تصنيع جديد ←" : "Request Manufacturing →"}
+              </Link>
+            </div>
+
             <div className="grid gap-4 md:grid-cols-2">
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-navy/10 bg-white p-6">
                 <div>

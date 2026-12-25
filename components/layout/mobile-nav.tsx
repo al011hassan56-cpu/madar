@@ -71,7 +71,15 @@ export function MobileMenuDrawer({ locale, labels, user, showAdmin }: Props) {
 
   const links = [
     { href: "/", label: labels.home, icon: Home, show: true },
+    { href: "/trade", label: "MADAR Trade", icon: ClipboardList, show: true },
+    {
+      href: "/request-manufacturing",
+      label: locale === "ar" ? "طلب تصنيع" : "Request Manufacturing",
+      icon: Sparkles,
+      show: true,
+    },
     { href: "/orders", label: labels.orders, icon: ClipboardList, show: true },
+    { href: "/factories", label: locale === "ar" ? "شبكة المصانع والورش" : "Factories Network", icon: Factory, show: true },
     { href: "/brand-building", label: labels.brandBuilding, icon: Sparkles, show: true },
     { href: "/faq", label: labels.faq, icon: HelpCircle, show: true },
     { href: "/dashboard", label: labels.dashboard, icon: LayoutDashboard, show: Boolean(user) },
@@ -79,6 +87,24 @@ export function MobileMenuDrawer({ locale, labels, user, showAdmin }: Props) {
       href: "/dashboard/tracking",
       label: locale === "ar" ? "متابعة أوردراتي" : "Track My Orders",
       icon: Factory,
+      show: Boolean(user),
+    },
+    {
+      href: "/dashboard/approvals",
+      label: locale === "ar" ? "مركز الموافقات" : "Approvals",
+      icon: ShieldCheck,
+      show: Boolean(user),
+    },
+    {
+      href: "/dashboard/documents",
+      label: locale === "ar" ? "مستنداتي" : "My Documents",
+      icon: ClipboardList,
+      show: Boolean(user),
+    },
+    {
+      href: "/dashboard/notifications",
+      label: locale === "ar" ? "الإشعارات" : "Notifications",
+      icon: HelpCircle,
       show: Boolean(user),
     },
     { href: "/dashboard/attendance", label: labels.attendance, icon: ClipboardList, show: Boolean(user) },

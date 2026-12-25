@@ -38,8 +38,10 @@ export async function Header({ t, locale }: HeaderProps) {
 
   const desktopItems: DesktopNavItem[] = [
     { href: "/", label: t.nav.home },
-    { href: "/orders", label: t.nav.orders },
+    { href: "/trade", label: "MADAR Trade" },
+    { href: "/request-manufacturing", label: locale === "ar" ? "طلب تصنيع" : "Request Order" },
     { href: "/brand-building", label: t.nav.brandBuilding },
+    { href: "/factories", label: locale === "ar" ? "شبكة المصانع" : "Factories" },
     { href: "/faq", label: t.nav.faq },
     ...(user ? [{ href: "/dashboard", label: t.nav.dashboard }] : []),
     ...(showAdmin ? [{ href: "/admin", label: t.nav.admin, emphasis: true }] : []),
