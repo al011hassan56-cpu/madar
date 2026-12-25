@@ -220,6 +220,9 @@ model User {
   createdQuotes       TradeQuote[]         @relation("QuoteCreator")
   factoryAssignments  ProductionAssignment[] @relation("AssignmentCreator")
   ledgerEntries       OrderPaymentLedger[] @relation("LedgerRecorder")
+  inspectorProfile    InspectorProfile?
+  qaasRequests        QaasInspectionRequest[] @relation("QaasRequester")
+  specVersions        ProductSpecVersion[]    @relation("SpecVersionAuthor")
 
   @@index([role, isActive])
   @@map("users")
@@ -253,6 +256,9 @@ model Customer {
   updatedAt    DateTime       @updatedAt
   orders       Order[]
   inquiries    TradeInquiry[]
+  collectiveRequests CollectiveRequest[]
+  capacityBookings   CapacityBooking[]
+  wholesaleCommitments WholesaleCommitment[]
 
   @@index([name])
   @@index([type])
@@ -281,6 +287,10 @@ model Factory {
   orders             Order[]
   users              User[]                 @relation("FactoryUsers")
   assignments        ProductionAssignment[]
+  resources          ProductionResource[]
+  capacitySlots      CapacitySlot[]
+  capacityBookings   CapacityBooking[]
+  collectiveBatches  CollectiveBatch[]
 
   @@index([city])
   @@index([availabilityStatus])
@@ -824,4 +834,457 @@ model OrderPaymentLedger {
   @@index([orderId, partyType])
   @@index([status, dueDate])
   @@map("order_payment_ledger")
+}
+
+// ============================================================================
+// MADAR INDUSTRIAL COMMERCE & PRODUCTION ECOSYSTEM (Systems A - E)
+// ============================================================================
+
+enum CollectiveBatchStatus {
+  DRAFT
+  MATCHING
+  PROPOSED
+  WAITING_FOR_CUSTOMERS
+  WAITING_FOR_APPROVAL
+  READY_FOR_PRODUCTION
+  IN_PRODUCTION
+  QUALITY_CONTROL
+  COMPLETED
+  CANCELLED
+}
+
+enum CapacityBookingStatus {
+  REQUESTED
+  UNDER_REVIEW
+  QUOTATION_SENT
+  WAITING_FOR_CUSTOMER
+  APPROVED
+  RESERVED
+  CONFIRMED
+  IN_PRODUCTION
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum QaasServiceType {
+  RAW_MATERIAL
+  FABRIC
+  PRE_PRODUCTION
+  IN_LINE
+  FINAL_RANDOM
+  QUANTITY_VERIFICATION
+  MEASUREMENT
+  PACKAGING
+  SHIPMENT_READINESS
+}
+
+enum QaasRequestStatus {
+  REQUESTED
+  UNDER_REVIEW
+  QUOTATION_SENT
+  PAYMENT_PENDING
+  SCHEDULED
+  INSPECTION_IN_PROGRESS
+  REPORT_PENDING
+  REPORT_SUBMITTED
+  CUSTOMER_REVIEW
+  COMPLETED
+  DISPUTED
+  CANCELLED
+}
+
+enum QaasReportResult {
+  PASS
+  PASS_WITH_REMARKS
+  FAIL
+  REQUIRES_REINSPECTION
+}
+
+enum WholesaleOpportunityStatus {
+  OPEN
+  THRESHOLD_REACHED
+  PROPOSAL_READY
+  CONVERTED
+  CLOSED
+  CANCELLED
+}
+
+enum ContractStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  CANCELLED
+}
+
+// --- SYSTEM C: Standardized Product Library & Spec Version Control ---
+
+model ProductCategory {
+  id          String                @id @default(cuid())
+  slug        String                @unique
+  nameAr      String
+  nameEn      String
+  description String?
+  isActive    Boolean               @default(true)
+  sortOrder   Int                   @default(0)
+  products    StandardizedProduct[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@map("product_categories")
+}
+
+model StandardizedProduct {
+  id                  String                @id @default(cuid())
+  code                String                @unique
+  categoryId          String
+  category            ProductCategory       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  nameAr              String
+  nameEn              String
+  descriptionAr       String?
+  descriptionEn       String?
+  fitType             String?
+  fabricType          String?
+  fabricComposition   String?
+  fabricWeightGsm     Int?
+  minOrderQty         Int                   @default(50)
+  estimatedLeadDays   Int?
+  currentVersion      Int                   @default(1)
+  isPublished         Boolean               @default(true)
+  versions            ProductSpecVersion[]
+  collectiveRequests  CollectiveRequest[]
+  collectiveBatches   CollectiveBatch[]
+  wholesaleOpportunities WholesaleOpportunity[]
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  @@index([categoryId, isPublished])
+  @@map("standardized_products")
+}
+
+model ProductSpecVersion {
+  id                  String              @id @default(cuid())
+  productId           String
+  product             StandardizedProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  versionNumber       Int
+  changeNote          String?
+  sizeChartJson       String?
+  fabricSpecJson      String?
+  constructionJson    String?
+  customizationJson   String?
+  costAssumptionsJson String?
+  estimatedUnitCost   Decimal?            @db.Decimal(18, 2)
+  authorId            String?
+  author              User?               @relation("SpecVersionAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt           DateTime            @default(now())
+
+  @@unique([productId, versionNumber])
+  @@index([productId])
+  @@map("product_spec_versions")
+}
+
+// --- SYSTEM A: Collective Production (Demand Aggregation) ---
+
+model CollectiveRequest {
+  id                     String                    @id @default(cuid())
+  code                   String                    @unique
+  customerId             String?
+  customer               Customer?                 @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  productId              String?
+  product                StandardizedProduct?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productCategory        String
+  productModel           String
+  quantity               Int
+  fabricType             String?
+  fabricComposition      String?
+  fabricWeightGsm        Int?
+  colors                 String?
+  sizes                  String?
+  manufacturingTechnique String?
+  printingEmbroidery     String?
+  targetUnitCost         Decimal?                  @db.Decimal(18, 2)
+  requiredDeliveryDate   DateTime?
+  acceptsCollective      Boolean                   @default(true)
+  allowsSubstitutions    Boolean                   @default(false)
+  notes                  String?
+  status                 String                    @default("OPEN")
+  participants           CollectiveBatchParticipant[]
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+
+  @@index([productCategory, acceptsCollective, status])
+  @@map("collective_requests")
+}
+
+model CollectiveBatch {
+  id                   String                       @id @default(cuid())
+  batchCode            String                       @unique
+  name                 String
+  productId            String?
+  product              StandardizedProduct?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productCategory      String
+  specSummary          String
+  status               CollectiveBatchStatus        @default(DRAFT)
+  minViableQty         Int
+  targetQty            Int
+  maxCapacityQty       Int
+  totalRequestedQty    Int                          @default(0)
+  estimatedUnitCost    Decimal?                     @db.Decimal(18, 2)
+  factoryId            String?
+  factory              Factory?                     @relation(fields: [factoryId], references: [id], onDelete: SetNull)
+  plannedStartDate     DateTime?
+  estimatedCompletion  DateTime?
+  approvalNote         String?
+  participants         CollectiveBatchParticipant[]
+  createdAt            DateTime                     @default(now())
+  updatedAt            DateTime                     @updatedAt
+
+  @@index([status, createdAt])
+  @@map("collective_batches")
+}
+
+model CollectiveBatchParticipant {
+  id                   String            @id @default(cuid())
+  batchId              String
+  batch                CollectiveBatch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  requestId            String
+  request              CollectiveRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  // Financial & legal isolation: each participant retains separate order/pricing/approval!
+  linkedOrderId        String?
+  agreedQuantity       Int
+  confidentialUnitPrice Decimal?         @db.Decimal(18, 2)
+  compatibilityScore   Int
+  compatibilityLevel   String            // EXACT | COMPATIBLE_SUBSTITUTION | INCOMPATIBLE
+  customerApproved     Boolean           @default(false)
+  customerApprovedAt   DateTime?
+  status               String            @default("PROPOSED") // PROPOSED | APPROVED | WITHDRAWN
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  @@unique([batchId, requestId])
+  @@index([batchId])
+  @@map("collective_batch_participants")
+}
+
+// --- SYSTEM B: Production Capacity Booking (Factory Marketplace) ---
+
+model ProductionResource {
+  id             String            @id @default(cuid())
+  factoryId      String
+  factory        Factory           @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  name           String            // e.g. "Sewing Line A", "Cutting Department"
+  department     String            // CUTTING | SEWING | FINISHING | PACKAGING
+  dailyCapacity  Int
+  weeklyCapacity Int
+  monthlyCapacity Int
+  shiftsPerDay   Int               @default(1)
+  setupTimeHours Int               @default(0)
+  isActive       Boolean           @default(true)
+  slots          CapacitySlot[]
+  bookings       CapacityBooking[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([factoryId, department])
+  @@map("production_resources")
+}
+
+model CapacitySlot {
+  id              String             @id @default(cuid())
+  factoryId       String
+  factory         Factory            @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+  resourceId      String
+  resource        ProductionResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  startDate       DateTime
+  endDate         DateTime
+  totalCapacity   Int
+  bookedCapacity  Int                @default(0)
+  reservedCapacity Int               @default(0)
+  slotType        String             @default("AVAILABLE") // AVAILABLE | BLOCKED | MAINTENANCE
+  notes           String?
+  bookings        CapacityBooking[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([factoryId, startDate, endDate])
+  @@index([resourceId, startDate])
+  @@map("capacity_slots")
+}
+
+model CapacityBooking {
+  id                  String                @id @default(cuid())
+  bookingCode         String                @unique
+  factoryId           String
+  factory             Factory               @relation(fields: [factoryId], references: [id], onDelete: Restrict)
+  resourceId          String
+  resource            ProductionResource    @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  slotId              String
+  slot                CapacitySlot          @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  customerId          String?
+  customer            Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  linkedOrderId       String?
+  productCategory     String
+  quantity            Int
+  quotedAmount        Decimal?              @db.Decimal(18, 2)
+  status              CapacityBookingStatus @default(REQUESTED)
+  reservationExpiresAt DateTime?
+  notes               String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  @@index([slotId, status])
+  @@index([factoryId, status])
+  @@map("capacity_bookings")
+}
+
+// --- SYSTEM D: Quality as a Service (QaaS) ---
+
+model InspectorProfile {
+  id                String                  @id @default(cuid())
+  userId            String?                 @unique
+  user              User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name              String
+  specializations   String
+  geographicCoverage String
+  qualifications    String?
+  experienceYears   Int?
+  isVerified        Boolean                 @default(false)
+  isAvailable       Boolean                 @default(true)
+  inspections       QaasInspectionRequest[]
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  @@index([isVerified, isAvailable])
+  @@map("inspector_profiles")
+}
+
+model QaasFeeConfig {
+  id               String          @id @default(cuid())
+  serviceType      QaasServiceType @unique
+  fixedFeeEgp      Decimal         @default(0.00) @db.Decimal(18, 2)
+  perUnitFeeEgp    Decimal         @default(0.00) @db.Decimal(18, 2)
+  reinspectionFeeEgp Decimal       @default(0.00) @db.Decimal(18, 2)
+  isConfigured     Boolean         @default(false)
+  updatedAt        DateTime        @updatedAt
+
+  @@map("qaas_fee_configs")
+}
+
+model QaasInspectionRequest {
+  id                  String              @id @default(cuid())
+  requestCode         String              @unique
+  requesterId         String?
+  requester           User?               @relation("QaasRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+  linkedOrderId       String?
+  externalOrderRef    String?             // Supports inspections for external orders NOT created in MADAR!
+  productCategory     String
+  factoryOrSupplier   String
+  inspectionLocation  String
+  quantity            Int
+  serviceType         QaasServiceType
+  requestedDate       DateTime
+  qualityStandards    String?
+  specialInstructions String?
+  quotedFeeEgp        Decimal?            @db.Decimal(18, 2)
+  inspectorId         String?
+  inspector           InspectorProfile?   @relation(fields: [inspectorId], references: [id], onDelete: SetNull)
+  status              QaasRequestStatus   @default(REQUESTED)
+  report              QaasInspectionReport?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@index([status, requestedDate])
+  @@index([inspectorId])
+  @@map("qaas_inspection_requests")
+}
+
+model QaasInspectionReport {
+  id                     String                @id @default(cuid())
+  requestId              String                @unique
+  request                QaasInspectionRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  version                Int                   @default(1)
+  inspectedQuantity      Int
+  sampleSize             Int
+  defectsFound           Int                   @default(0)
+  defectRatePct          Decimal               @default(0.00) @db.Decimal(5, 2)
+  measurementCompliance  String?
+  specCompliance         String?
+  packagingCompliance    String?
+  findingsSummary        String
+  correctiveActions      String?
+  result                 QaasReportResult
+  approvedByInspectorName String
+  submittedAt            DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+
+  @@map("qaas_inspection_reports")
+}
+
+// --- SYSTEM E: Wholesale Demand Contracts ---
+
+model WholesaleOpportunity {
+  id                  String                     @id @default(cuid())
+  code                String                     @unique
+  productId           String?
+  product             StandardizedProduct?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  title               String
+  productCategory     String
+  specSummary         String?
+  minViableQty        Int
+  totalRequestedQty   Int                        @default(0)
+  confirmedQty        Int                        @default(0)
+  targetPriceMin      Decimal?                   @db.Decimal(18, 2)
+  targetPriceMax      Decimal?                   @db.Decimal(18, 2)
+  expectedDeliveryWindow String?
+  participationDeadline DateTime?
+  status              WholesaleOpportunityStatus @default(OPEN)
+  commitments         WholesaleCommitment[]
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+
+  @@index([status, createdAt])
+  @@map("wholesale_opportunities")
+}
+
+model WholesaleCommitment {
+  id                String               @id @default(cuid())
+  opportunityId     String
+  opportunity       WholesaleOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  customerId        String
+  customer          Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  quantity          Int
+  colors            String?
+  sizes             String?
+  deliveryLocation  String
+  targetUnitPrice   Decimal?             @db.Decimal(18, 2)
+  status            String               @default("SUBMITTED") // SUBMITTED | CONFIRMED | CONVERTED | CANCELLED
+  linkedOrderId     String?
+  contract          WholesaleContract?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([opportunityId, status])
+  @@index([customerId])
+  @@map("wholesale_commitments")
+}
+
+model WholesaleContract {
+  id               String              @id @default(cuid())
+  contractCode     String              @unique
+  commitmentId     String              @unique
+  commitment       WholesaleCommitment @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  version          Int                 @default(1)
+  quantity         Int
+  agreedUnitPrice  Decimal             @db.Decimal(18, 2)
+  totalValue       Decimal             @db.Decimal(18, 2)
+  deliveryTerms    String
+  paymentMilestones String?
+  cancellationPolicy String?
+  status           ContractStatus      @default(DRAFT)
+  approvedAt       DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([status])
+  @@map("wholesale_contracts")
 }
