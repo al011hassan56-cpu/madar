@@ -4,12 +4,15 @@ import {
   BarChart3,
   Bell,
   BookOpenText,
+  Briefcase,
+  Building2,
   ClipboardList,
   Factory,
   Globe,
   Landmark,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   PlusCircle,
   ShieldCheck,
@@ -59,6 +62,9 @@ export function AdminShell({
   ].includes(user.role);
   const items: NavItem[] = [
     { href: "/admin", label: isAr ? "لوحة المؤشرات" : "Overview", icon: LayoutDashboard, visible: permissions.canView },
+    { href: "/admin/control-center", label: isAr ? "Control Center" : "Control Center", icon: LayoutGrid, visible: permissions.canView },
+    { href: "/admin/trade", label: isAr ? "MADAR Trade" : "MADAR Trade", icon: Briefcase, visible: permissions.canView },
+    { href: "/admin/production/factories", label: isAr ? "المصانع والورش" : "Factories Network", icon: Building2, visible: permissions.canView },
     {
       href: "/admin/bi",
       label: isAr ? "تحليلات CEO (BI)" : "CEO BI Analytics",

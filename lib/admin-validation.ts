@@ -187,6 +187,10 @@ export const createUserAdminSchema = z.object({
   password: z.string().min(8).max(128),
   role: z.enum([
     "SUPER_ADMIN",
+    "TRADE_MANAGER",
+    "SALES",
+    "PRODUCTION_MANAGER",
+    "PRODUCTION_SUPERVISOR",
     "OPERATIONS_MANAGER",
     "ORDER_MANAGER",
     "FACTORY_MANAGER",
@@ -201,6 +205,10 @@ export const updateUserRoleSchema = z.object({
   userId: z.string().trim().min(1),
   role: z.enum([
     "SUPER_ADMIN",
+    "TRADE_MANAGER",
+    "SALES",
+    "PRODUCTION_MANAGER",
+    "PRODUCTION_SUPERVISOR",
     "OPERATIONS_MANAGER",
     "ORDER_MANAGER",
     "FACTORY_MANAGER",

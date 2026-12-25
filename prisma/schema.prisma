@@ -17,6 +17,55 @@ enum Role {
   QUALITY_CONTROL
   ACCOUNTANT
   VIEWER
+  TRADE_MANAGER
+  SALES
+  PRODUCTION_MANAGER
+  PRODUCTION_SUPERVISOR
+}
+
+enum TradeStage {
+  NEW_REQUEST
+  UNDER_REVIEW
+  QUOTING
+  AWAITING_APPROVAL
+  AWAITING_DEPOSIT
+  CONFIRMED
+  IN_PRODUCTION
+  QUALITY_CHECK
+  READY_FOR_DELIVERY
+  DELIVERED
+  FINANCIAL_SETTLED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  NEGOTIATING
+  APPROVED
+  REJECTED
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum LedgerPartyType {
+  CUSTOMER_RECEIVABLE
+  FACTORY_PAYABLE
+  DEPOSIT
+}
+
+enum LedgerDirection {
+  IN
+  OUT
+}
+
+enum LedgerStatus {
+  PENDING
+  SETTLED
 }
 
 enum CurrencyCode {
@@ -167,6 +216,10 @@ model User {
   activityLogs        ActivityLog[]
   terminologyFavorites TerminologyFavorite[]
   aiOrderDrafts       AiOrderDraft[]
+  createdInquiries    TradeInquiry[]       @relation("InquiryCreator")
+  createdQuotes       TradeQuote[]         @relation("QuoteCreator")
+  factoryAssignments  ProductionAssignment[] @relation("AssignmentCreator")
+  ledgerEntries       OrderPaymentLedger[] @relation("LedgerRecorder")
 
   @@index([role, isActive])
   @@map("users")
@@ -186,38 +239,51 @@ model Session {
 }
 
 model Customer {
-  id           String       @id @default(cuid())
+  id           String         @id @default(cuid())
   name         String
-  type         CustomerType @default(OTHER)
+  type         CustomerType   @default(OTHER)
+  status       String         @default("ACTIVE")
   contactName  String?
   contactPhone String?
   contactEmail String?
   city         String?
+  salesNotes   String?
   notes        String?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
   orders       Order[]
+  inquiries    TradeInquiry[]
 
   @@index([name])
   @@index([type])
+  @@index([status])
   @@map("customers")
 }
 
 model Factory {
-  id           String   @id @default(cuid())
-  name         String   @unique
-  city         String
-  contactName  String?
-  contactPhone String?
-  contactEmail String?
-  address      String?
-  notes        String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  orders       Order[]
-  users        User[]   @relation("FactoryUsers")
+  id                 String                 @id @default(cuid())
+  name               String                 @unique
+  city               String
+  contactName        String?
+  contactPhone       String?
+  contactEmail       String?
+  address            String?
+  specialties        String?
+  productTypes       String?
+  monthlyCapacity    Int?
+  minOrderQty        Int?
+  avgLeadDays        Int?
+  machinesInfo       String?
+  availabilityStatus String                 @default("AVAILABLE")
+  notes              String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  orders             Order[]
+  users              User[]                 @relation("FactoryUsers")
+  assignments        ProductionAssignment[]
 
   @@index([city])
+  @@index([availabilityStatus])
   @@map("factories")
 }
 
@@ -236,6 +302,7 @@ model Order {
   suppliers             String?
   city                  String
   status                OrderStatus          @default(DRAFT)
+  tradeStage            TradeStage           @default(NEW_REQUEST)
   productCategory       String?
   productType           String?
   fabricType            String?
@@ -287,6 +354,9 @@ model Order {
   expenses              OrderExpense[]
   documents             OrderDocument[]
   aiOrderDraft          AiOrderDraft?
+  tradeInquiry          TradeInquiry?
+  productionAssignments ProductionAssignment[]
+  paymentLedger         OrderPaymentLedger[]
 
   @@index([status, isArchived, createdAt])
   @@index([city])
@@ -650,4 +720,108 @@ model AiDraftFile {
 
   @@index([draftId])
   @@map("ai_draft_files")
+}
+
+model TradeInquiry {
+  id                    String       @id @default(cuid())
+  code                  String       @unique
+  customerId            String
+  customer              Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  productName           String
+  description           String?
+  quantity              Int
+  technicalSpecs        String?
+  fabricType            String?
+  colors                String?
+  sizes                 String?
+  targetPrice           Decimal?     @db.Decimal(18, 2)
+  budget                Decimal?     @db.Decimal(18, 2)
+  deliveryLocation      String
+  requestedDeliveryDate DateTime?
+  packagingNotes        String?
+  notes                 String?
+  stage                 TradeStage   @default(NEW_REQUEST)
+  convertedOrderId      String?      @unique
+  convertedOrder        Order?       @relation(fields: [convertedOrderId], references: [id], onDelete: SetNull)
+  createdById           String?
+  createdBy             User?        @relation("InquiryCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  quotes                TradeQuote[]
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  @@index([stage, createdAt])
+  @@index([customerId])
+  @@map("trade_inquiries")
+}
+
+model TradeQuote {
+  id                String       @id @default(cuid())
+  quoteCode         String       @unique
+  inquiryId         String
+  inquiry           TradeInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  materialsCost     Decimal      @default(0.00) @db.Decimal(18, 2)
+  manufacturingCost Decimal      @default(0.00) @db.Decimal(18, 2)
+  finishingCost     Decimal      @default(0.00) @db.Decimal(18, 2)
+  packagingCost     Decimal      @default(0.00) @db.Decimal(18, 2)
+  shippingCost      Decimal      @default(0.00) @db.Decimal(18, 2)
+  operationalCost   Decimal      @default(0.00) @db.Decimal(18, 2)
+  totalCost         Decimal      @default(0.00) @db.Decimal(18, 2)
+  profitMarginPct   Decimal      @default(0.00) @db.Decimal(5, 2)
+  finalUnitPrice    Decimal      @default(0.00) @db.Decimal(18, 2)
+  totalOrderValue   Decimal      @default(0.00) @db.Decimal(18, 2)
+  status            QuoteStatus  @default(DRAFT)
+  validUntil        DateTime?
+  notes             String?
+  approvedAt        DateTime?
+  createdById       String?
+  createdBy         User?        @relation("QuoteCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([inquiryId, status])
+  @@map("trade_quotes")
+}
+
+model ProductionAssignment {
+  id                      String           @id @default(cuid())
+  orderId                 String
+  order                   Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  factoryId               String
+  factory                 Factory          @relation(fields: [factoryId], references: [id], onDelete: Restrict)
+  assignedQuantity        Int
+  agreedManufacturingCost Decimal          @default(0.00) @db.Decimal(18, 2)
+  selectionReason         String?
+  plannedStartDate        DateTime?
+  plannedEndDate          DateTime?
+  status                  AssignmentStatus @default(ASSIGNED)
+  assignedById            String?
+  assignedBy              User?            @relation("AssignmentCreator", fields: [assignedById], references: [id], onDelete: SetNull)
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+
+  @@index([orderId])
+  @@index([factoryId, status])
+  @@map("production_assignments")
+}
+
+model OrderPaymentLedger {
+  id           String          @id @default(cuid())
+  orderId      String
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  partyType    LedgerPartyType
+  direction    LedgerDirection
+  amount       Decimal         @db.Decimal(18, 2)
+  currency     CurrencyCode    @default(EGP)
+  status       LedgerStatus    @default(PENDING)
+  dueDate      DateTime?
+  settledAt    DateTime?
+  reference    String?
+  notes        String?
+  recordedById String?
+  recordedBy   User?           @relation("LedgerRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime        @default(now())
+
+  @@index([orderId, partyType])
+  @@index([status, dueDate])
+  @@map("order_payment_ledger")
 }
