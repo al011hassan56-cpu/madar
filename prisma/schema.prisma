@@ -228,6 +228,9 @@ model User {
   decidedDecisions    OrderDecisionRequest[]  @relation("DecisionDecider")
   supportTickets      OrderSupportTicket[]    @relation("TicketAuthor")
   repliedTickets      OrderSupportTicket[]    @relation("TicketReplier")
+  diagnosticSessions  DiagnosticSession[]     @relation("DiagnosticUser")
+  assignedLeads       CustomerLead[]          @relation("LeadAssignee")
+  leadActivities      LeadActivity[]          @relation("LeadActivityActor")
 
   @@index([role, isActive])
   @@map("users")
@@ -375,6 +378,7 @@ model Order {
   workLogs              OrderWorkLog[]
   decisionRequests      OrderDecisionRequest[]
   supportTickets        OrderSupportTicket[]
+  interestedLeads       CustomerLead[]          @relation("LeadOrderInterest")
 
   @@index([status, isArchived, createdAt])
   @@index([city])
@@ -1407,4 +1411,198 @@ model OrderSupportTicket {
 
   @@index([orderId, status])
   @@map("order_support_tickets")
+}
+
+// ---------------------------------------------------------------------------
+// MADAR CUSTOMER INTELLIGENCE, DIAGNOSTIC & COMMERCIAL CONVERSION ENGINE
+// ---------------------------------------------------------------------------
+
+enum DiagnosticSegment {
+  ASPIRING_FOUNDER
+  EXISTING_BRAND
+  TRADER
+  FACTORY
+  SUPPLIER
+  COMMERCIAL_PARTICIPANT
+}
+
+enum DiagnosticInputType {
+  SINGLE
+  MULTI
+  TEXT
+}
+
+enum LeadStage {
+  NEW
+  DIAGNOSTIC_STARTED
+  DIAGNOSTIC_COMPLETED
+  REPORT_VIEWED
+  NEEDS_EDUCATION
+  QUALIFIED
+  FOLLOW_UP_REQUIRED
+  SERVICE_REQUESTED
+  COMMERCIAL_DISCUSSION
+  CONVERTED
+  NOT_READY
+  CLOSED
+}
+
+model DiagnosticQuestion {
+  id          String              @id @default(cuid())
+  code        String              @unique
+  segment     DiagnosticSegment?  // null => initial Q1 segment selector
+  orderIndex  Int                 @default(1)
+  titleAr     String
+  titleEn     String
+  helperAr    String?
+  helperEn    String?
+  inputType   DiagnosticInputType @default(SINGLE)
+  isRequired  Boolean             @default(true)
+  isActive    Boolean             @default(true)
+  optionsJson Json                // Array<{ value, labelAr, labelEn, tag?, urgencyDelta?, readinessDelta?, concernKey? }>
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([segment, isActive, orderIndex])
+  @@map("diagnostic_questions")
+}
+
+model DiagnosticSession {
+  id              String                    @id @default(cuid())
+  sessionToken    String                    @unique
+  userId          String?
+  user            User?                     @relation("DiagnosticUser", fields: [userId], references: [id], onDelete: SetNull)
+  segment         DiagnosticSegment?
+  currentStep     Int                       @default(0)
+  answersJson     Json                      // Record<questionCode, string | string[]>
+  status          String                    @default("STARTED") // STARTED | COMPLETED
+  contactName     String?
+  contactPhone    String?
+  contactEmail    String?
+  consentFollowUp Boolean                   @default(false)
+  source          String?
+  startedAt       DateTime                  @default(now())
+  completedAt     DateTime?
+  updatedAt       DateTime                  @updatedAt
+  report          DiagnosticReport?
+  lead            CustomerLead?
+  events          DiagnosticAnalyticsEvent[]
+
+  @@index([segment, status, startedAt])
+  @@index([userId])
+  @@map("diagnostic_sessions")
+}
+
+model DiagnosticReport {
+  id                  String            @id @default(cuid())
+  sessionId           String            @unique
+  session             DiagnosticSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  shareToken          String            @unique
+  segment             DiagnosticSegment
+  titleAr             String
+  titleEn             String
+  summaryAr           String
+  summaryEn           String
+  profileJson         Json
+  challengesJson      Json
+  opportunitiesJson   Json
+  missingInfoJson     Json
+  recommendationsJson Json              // Array<{ key, titleAr, titleEn, reasonAr, reasonEn, href, ctaAr, ctaEn, priority }>
+  educationSlugsJson  Json
+  methodologyNoteAr   String
+  methodologyNoteEn   String
+  viewedAt            DateTime?
+  viewCount           Int               @default(0)
+  pdfDownloadCount    Int               @default(0)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([segment, createdAt])
+  @@map("diagnostic_reports")
+}
+
+model CustomerLead {
+  id                      String            @id @default(cuid())
+  sessionId               String?           @unique
+  session                 DiagnosticSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  segment                 DiagnosticSegment
+  stage                   LeadStage         @default(NEW)
+  fullName                String?
+  email                   String?
+  phone                   String?
+  companyName             String?
+  urgencyLevel            String            @default("MEDIUM") // LOW | MEDIUM | HIGH
+  readinessLevel          String            @default("EXPLORING") // EXPLORING | NEEDS_INFO | READY
+  completenessPercent     Int               @default(0)
+  primaryConcernsJson     Json
+  recommendedServicesJson Json
+  requestedDocsJson       Json
+  consentFollowUp         Boolean           @default(false)
+  source                  String?
+  internalNotes           String?
+  assignedToId            String?
+  assignedTo              User?             @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  interestedOrderId       String?
+  interestedOrder         Order?            @relation("LeadOrderInterest", fields: [interestedOrderId], references: [id], onDelete: SetNull)
+  nextFollowUpAt          DateTime?
+  convertedAt             DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  activities              LeadActivity[]
+
+  @@index([segment, stage, createdAt])
+  @@index([email])
+  @@index([phone])
+  @@index([assignedToId])
+  @@map("customer_leads")
+}
+
+model LeadActivity {
+  id        String       @id @default(cuid())
+  leadId    String
+  lead      CustomerLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  type      String       // STAGE_CHANGE | NOTE | FOLLOW_UP | CTA_CLICK | REPORT_VIEWED | ASSIGNED | PARTICIPATION_INTEREST
+  summary   String
+  actorId   String?
+  actor     User?        @relation("LeadActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+  metadata  Json?
+  createdAt DateTime     @default(now())
+
+  @@index([leadId, createdAt])
+  @@map("lead_activities")
+}
+
+model EducationalContent {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  segment     DiagnosticSegment
+  titleAr     String
+  titleEn     String
+  summaryAr   String
+  summaryEn   String
+  bodyAr      String
+  bodyEn      String
+  tagsJson    Json
+  sortOrder   Int               @default(0)
+  isPublished Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([segment, isPublished, sortOrder])
+  @@map("educational_content")
+}
+
+model DiagnosticAnalyticsEvent {
+  id        String             @id @default(cuid())
+  sessionId String?
+  session   DiagnosticSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  segment   DiagnosticSegment?
+  eventType String             // VISIT | DIAGNOSTIC_START | QUESTION_COMPLETED | REPORT_GENERATED | REPORT_VIEWED | CTA_CLICK | EDUCATION_VIEWED | SERVICE_REQUESTED | PARTICIPATION_INTEREST | PARTICIPATION_CONFIRMED
+  metadata  Json?
+  createdAt DateTime           @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([segment, eventType])
+  @@index([sessionId])
+  @@map("diagnostic_analytics_events")
 }

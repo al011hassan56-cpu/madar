@@ -161,6 +161,69 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* A2. Consultative Diagnostic & Transparency Entry */}
+        <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-navy/15 bg-white p-6 shadow-sm">
+              <div>
+                <span className="inline-block rounded-full bg-navy/10 px-2.5 py-0.5 text-[11px] font-semibold text-navy">
+                  {isAr ? "تشخيص ذكي · 5 أسئلة" : "Smart Diagnostic · 5 Questions"}
+                </span>
+                <h2 className="mt-2.5 text-lg font-bold text-navy">
+                  {isAr
+                    ? "مش عارف تبدأ منين؟ خلينا نشخّص وضعك الأول"
+                    : "Not sure where to start? Diagnose your situation first"}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  {isAr
+                    ? "بدون تسجيل إجباري: أجب على 5 أسئلة للحصول على تقرير فوري يرشح لك أنسب مسار سواء كنت مؤسس براند أو براند قائم أو تاجر أو مصنع أو مورد."
+                    : "No registration required: answer 5 questions for an instant report tailored to founders, brands, traders, factories, or suppliers."}
+                </p>
+              </div>
+              <Link
+                href="/diagnose"
+                className="inline-flex min-h-[42px] w-fit items-center gap-2 rounded-xl bg-navy px-5 text-xs font-bold text-lime hover:opacity-95"
+              >
+                <span>{isAr ? "ابدأ التشخيص المجاني" : "Start Free Diagnostic"}</span>
+                <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-navy bg-navy p-6 text-mist shadow-sm">
+              <div>
+                <span className="inline-block rounded-full bg-lime/15 px-2.5 py-0.5 text-[11px] font-semibold text-lime">
+                  {isAr ? "شفافية قبل أي قرار" : "Transparency First"}
+                </span>
+                <h2 className="mt-2.5 text-lg font-bold text-mist">
+                  {isAr
+                    ? "عايز تشارك في أوردرات إنتاج ملابس، لكن عندك تحفظات؟"
+                    : "Considering commercial participation, with questions?"}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-mist/80 sm:text-sm">
+                  {isAr
+                    ? "جاوب على 5 أسئلة واعرف إيه المعلومات والمستندات والمخاطر اللي محتاج تفهمها قبل اتخاذ قرار المشاركة التجارية."
+                    : "Review the disclosures, responsibilities, and real risks before deciding—zero guaranteed-return claims."}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/diagnose?segment=COMMERCIAL_PARTICIPANT"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-lime px-4 text-xs font-bold text-navy hover:opacity-95"
+                >
+                  <span>{isAr ? "ابدأ تشخيص التحفظات" : "Start Check"}</span>
+                  <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/participation-center"
+                  className="inline-flex min-h-[42px] items-center rounded-xl border border-mist/30 px-4 text-xs font-semibold text-mist hover:bg-mist/10"
+                >
+                  {isAr ? "مركز الشفافية (14 بند)" : "Transparency Center"}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* B. MADAR Services */}
         <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
           <div className="mb-6">

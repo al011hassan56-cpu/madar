@@ -72,6 +72,18 @@ export function MobileMenuDrawer({ locale, labels, user, showAdmin }: Props) {
 
   const links = [
     { href: "/", label: labels.home, icon: Home, show: true },
+    {
+      href: "/diagnose",
+      label: locale === "ar" ? "تشخيص احتياجاتك (5 أسئلة)" : "Business Diagnostic",
+      icon: ShieldCheck,
+      show: true,
+    },
+    {
+      href: "/participation-center",
+      label: locale === "ar" ? "مركز شفافية المشاركة التجارية" : "Transparency Center",
+      icon: HelpCircle,
+      show: true,
+    },
     { href: "/trade", label: "MADAR Trade", icon: ClipboardList, show: true },
     {
       href: "/request-manufacturing",
