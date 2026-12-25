@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { getDataSaverEnabled, onOfflineChange } from "@/lib/offline/store";
 import { cn } from "@/lib/utils";
 
 export type DesktopNavItem = {
@@ -12,6 +14,12 @@ export type DesktopNavItem = {
 
 export function DesktopNav({ items }: { items: DesktopNavItem[] }) {
   const pathname = usePathname();
+  const [dataSaver, setDataSaver] = useState(false);
+
+  useEffect(() => {
+    setDataSaver(getDataSaverEnabled());
+    return onOfflineChange(() => setDataSaver(getDataSaverEnabled()));
+  }, []);
 
   return (
     <nav
@@ -28,6 +36,7 @@ export function DesktopNav({ items }: { items: DesktopNavItem[] }) {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={dataSaver ? false : undefined}
             aria-current={isActive ? "page" : undefined}
             className={cn(
               "rounded-lg px-3 py-2 text-sm transition-colors",

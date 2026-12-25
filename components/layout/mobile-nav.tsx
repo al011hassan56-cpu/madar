@@ -22,6 +22,7 @@ import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import type { Locale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/server/actions/auth";
+import { clearPrivateOfflineData } from "@/lib/offline/store";
 
 export type MobileNavLabels = {
   home: string;
@@ -201,7 +202,12 @@ export function MobileMenuDrawer({ locale, labels, user, showAdmin }: Props) {
               </div>
 
               {user ? (
-                <form action={logoutAction}>
+                <form
+                  action={logoutAction}
+                  onSubmit={() => {
+                    void clearPrivateOfflineData();
+                  }}
+                >
                   <button
                     type="submit"
                     className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-mist/25 text-sm font-semibold text-mist hover:bg-mist/10"

@@ -30,6 +30,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getRoleLabel, type PermissionSet } from "@/lib/permissions";
 import { logoutAction } from "@/server/actions/auth";
+import { LogoutForm } from "@/components/auth/logout-form";
 
 type NavItem = {
   href: string;
@@ -151,7 +152,7 @@ export function AdminShell({
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isAr ? "الموقع" : "Site"}</span>
             </Link>
-            <form action={logoutAction} className="flex-1">
+            <LogoutForm action={logoutAction} className="flex-1">
               <button
                 type="submit"
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-mist/20 px-2.5 py-1.5 text-mist/80 hover:bg-mist/10"
@@ -159,7 +160,7 @@ export function AdminShell({
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isAr ? "خروج" : "Logout"}</span>
               </button>
-            </form>
+            </LogoutForm>
           </div>
           <p className="pt-1 text-center text-[11px] text-mist/50">
             مدار BY TEXLINK

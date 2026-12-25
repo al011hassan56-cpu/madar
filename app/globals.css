@@ -87,3 +87,31 @@
     background-position: -200% 0;
   }
 }
+
+/* Data Saver & reduced-motion: cut decorative transitions/animations on slow or metered devices */
+html[data-data-saver="true"] *,
+html[data-data-saver="true"] *::before,
+html[data-data-saver="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-data-saver="true"] .skeleton {
+  background: rgba(20, 35, 58, 0.08);
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

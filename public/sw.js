@@ -1,4 +1,5 @@
-const CACHE_NAME = "madar-static-v2";
+const STATIC_CACHE = "madar-static-v3";
+const RUNTIME_MEDIA_CACHE = "madar-public-media-v3";
 const OFFLINE_URL = "/offline";
 const PRECACHE_URLS = [
   OFFLINE_URL,
@@ -8,18 +9,27 @@ const PRECACHE_URLS = [
   "/brand/madar_logo_dark.png",
 ];
 
-const PRIVATE_PREFIXES = ["/admin", "/dashboard", "/api", "/auth"];
+const PRIVATE_PREFIXES = ["/admin", "/dashboard", "/auth"];
+const PUBLIC_ORDER_IMAGE_RE = /^\/api\/orders\/[^/]+\/image$/;
 
-function isPrivatePath(pathname) {
-  return PRIVATE_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
-  );
+function isPrivateOrDynamicApi(pathname) {
+  if (
+    PRIVATE_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
+    )
+  ) {
+    return true;
+  }
+  if (pathname === "/api" || pathname.startsWith("/api/")) {
+    return !PUBLIC_ORDER_IMAGE_RE.test(pathname);
+  }
+  return false;
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
-      .open(CACHE_NAME)
+      .open(STATIC_CACHE)
       .then((cache) => cache.addAll(PRECACHE_URLS))
       .then(() => self.skipWaiting()),
   );
@@ -32,7 +42,9 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter(
+              (key) => key !== STATIC_CACHE && key !== RUNTIME_MEDIA_CACHE,
+            )
             .map((key) => caches.delete(key)),
         ),
       )
@@ -46,16 +58,35 @@ self.addEventListener("message", (event) => {
   if (data.type === "SKIP_WAITING") {
     self.skipWaiting();
   } else if (data.type === "CLEAR_USER_CACHE") {
-    // Only clear any runtime entries outside the static precache.
+    // Purge runtime caches while preserving the versioned static shell.
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== STATIC_CACHE)
           .map((key) => caches.delete(key)),
       ),
     );
   }
 });
+
+async function staleWhileRevalidate(cacheName, request) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  const networkPromise = fetch(request)
+    .then((response) => {
+      if (response.ok && response.type === "basic") {
+        cache.put(request, response.clone());
+      }
+      return response;
+    })
+    .catch(() => null);
+
+  if (cached) {
+    return cached;
+  }
+  const fresh = await networkPromise;
+  return fresh || Response.error();
+}
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -64,12 +95,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Strictly bypass private, authenticated, admin, dashboard, auth, and API routes.
-  if (isPrivatePath(url.pathname)) {
+  // Strictly bypass private, authenticated, admin, dashboard, auth, and non-public API routes.
+  if (isPrivateOrDynamicApi(url.pathname)) {
     return;
   }
 
-  // Navigation requests: network-first with safe offline fallback for public pages.
+  // Public navigation: network-first with safe offline fallback page.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(async () => {
@@ -80,23 +111,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache static Next.js build assets & public brand imagery only.
+  // Immutable Next.js build assets & optimized brand imagery.
   const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/brand/");
 
   if (isStaticAsset) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
-          if (response.ok && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        });
-      }),
-    );
+    event.respondWith(staleWhileRevalidate(STATIC_CACHE, request));
+    return;
+  }
+
+  // Public order thumbnails: stale-while-revalidate for fast repeat views on weak mobile networks.
+  if (PUBLIC_ORDER_IMAGE_RE.test(url.pathname)) {
+    event.respondWith(staleWhileRevalidate(RUNTIME_MEDIA_CACHE, request));
   }
 });

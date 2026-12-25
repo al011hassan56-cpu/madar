@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
+import { LogoutForm } from "@/components/auth/logout-form";
 import { Logo } from "@/components/brand/logo";
 import { DesktopNav, type DesktopNavItem } from "@/components/layout/desktop-nav";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
@@ -60,12 +61,12 @@ export async function Header({ t, locale }: HeaderProps) {
           <div className="hidden md:flex md:items-center md:gap-2">
             <LocaleSwitcher current={locale} label={t.locale.switchTo} />
             {user ? (
-              <form action={logoutAction}>
+              <LogoutForm action={logoutAction}>
                 <Button type="submit" variant="outline" size="sm">
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   <span>{t.nav.logout}</span>
                 </Button>
-              </form>
+              </LogoutForm>
             ) : (
               <Link href="/auth/login">
                 <Button variant="outline" size="sm">

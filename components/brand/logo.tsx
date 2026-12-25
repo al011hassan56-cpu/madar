@@ -9,8 +9,8 @@ type LogoProps = {
 };
 
 const LOGO_SOURCES = {
-  light: { src: "/brand/madar_logo_primary.png", width: 1400, height: 560 },
-  dark: { src: "/brand/madar_logo_dark.png", width: 1400, height: 560 },
+  light: { src: "/brand/madar_logo_primary.png", width: 600, height: 240 },
+  dark: { src: "/brand/madar_logo_dark.png", width: 600, height: 240 },
 } as const;
 
 export function Logo({ surface, className, priority = false }: LogoProps) {

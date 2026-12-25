@@ -5,6 +5,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { directionOf } from "@/lib/i18n/config";
 import { env } from "@/lib/env";
 import { PwaRegister } from "@/components/pwa/pwa-register";
+import { NetworkStatusBar } from "@/components/pwa/network-status-bar";
 
 const latin = Inter({
   subsets: ["latin"],
@@ -65,6 +66,7 @@ export default async function RootLayout({
     >
       <body>
         {children}
+        <NetworkStatusBar isAr={locale === "ar"} />
         <PwaRegister />
       </body>
     </html>

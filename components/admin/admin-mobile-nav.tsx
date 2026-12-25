@@ -32,6 +32,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { PermissionSet } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/server/actions/auth";
+import { clearPrivateOfflineData } from "@/lib/offline/store";
 
 type Props = {
   userName: string;
@@ -191,7 +192,12 @@ export function AdminMobileNav({
                   <Globe className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isAr ? "الموقع" : "Site"}</span>
                 </Link>
-                <form action={logoutAction}>
+                <form
+                  action={logoutAction}
+                  onSubmit={() => {
+                    void clearPrivateOfflineData();
+                  }}
+                >
                   <button
                     type="submit"
                     className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-mist/25 text-mist/90"

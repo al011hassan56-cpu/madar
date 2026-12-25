@@ -13,7 +13,7 @@ export default function OfflinePage() {
       </div>
       <h1 className="mt-5 text-2xl font-bold">لا يوجد اتصال بالإنترنت</h1>
       <p className="mt-2 max-w-sm text-sm leading-relaxed text-mist/75">
-        تحقق من الاتصال ثم أعد المحاولة. لا يتم تخزين البيانات الخاصة أو صفحات الإدارة دون اتصال لحماية أمان حسابك.
+        تحقق من الاتصال ثم أعد المحاولة. لا يتم تخزين البيانات الخاصة أو صفحات الإدارة دون اتصال لحماية أمان حسابك، بينما تُحفظ المسودات منخفضة المخاطر محلياً وتُزامن فور عودة الاتصال.
       </p>
       <p className="mt-1 text-xs text-mist/55" dir="ltr">
         You are currently offline. Private and admin data are never cached offline.
